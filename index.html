@@ -30,7 +30,6 @@
 
       <!-- Botones de acción siempre visibles -->
       <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-        <!-- Botón principal fijo: Añadir Entreno -->
         <button onclick="switchTab('add')" id="tab-add" class="tab-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1 transition shadow-sm">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span data-i18n="tabAddShort" class="sm:hidden">Entreno</span>
@@ -77,7 +76,7 @@
     </div>
   </div>
 
-  <!-- Navegación por pestañas (4 vistas limpias sin scroll lateral en móvil) -->
+  <!-- Navegación por pestañas -->
   <main class="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-6">
     <div class="grid grid-cols-4 sm:flex gap-1.5 sm:gap-2 border-b border-slate-800 pb-2">
       <button onclick="switchTab('strength')" id="tab-strength" class="tab-btn px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white transition text-center truncate">
@@ -268,7 +267,7 @@
     <section id="view-add" class="hidden max-w-xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h2 data-i18n="addTitle" class="text-base font-bold">Registrar nuevo entrenamiento</h2>
-        <span data-i18n="autocompleteBadge" class="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">Catálogo CrossFit completo</span>
+        <span id="categoryCatalogBadge" class="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">Strength</span>
       </div>
 
       <form id="addWorkoutForm" onsubmit="handleAddWorkout(event)" class="space-y-3.5">
@@ -279,7 +278,7 @@
           </div>
           <div>
             <label data-i18n="formType" class="block text-xs text-slate-400 mb-1">Tipo</label>
-            <select id="newType" onchange="updateAutocompleteSuggestions()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm">
+            <select id="newType" onchange="onFormTypeChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm">
               <option value="Strength">Strength (Halterofilia / Fuerza)</option>
               <option value="Gymnastics">Gymnastics / Skill / Scaled</option>
               <option value="Metcon">Metcon / WOD / Erg</option>
@@ -300,18 +299,18 @@
             oninput="handleNameInput()"
             onfocus="handleNameInput()"
             data-i18n-placeholder="formNamePh"
-            placeholder="Escribe cualquier movimiento CrossFit (Clean, Ring row, Wall ball, Fran...)"
+            placeholder="Escribe el movimiento..."
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500"
           />
           <div id="autocompleteDropdown" class="hidden absolute z-40 left-0 right-0 mt-1 max-h-64 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl shadow-2xl divide-y divide-slate-800/70"></div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="sm:col-span-2">
+          <div id="resultColWrapper" class="sm:col-span-2">
             <label data-i18n="formResult" class="block text-xs text-slate-400 mb-1">Resultado (ej: 65 kg, 12:45, 6+14 o 25 reps)</label>
-            <input type="text" id="newResult" required placeholder="Ej: 65 kg / 11:20" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+            <input type="text" id="newResult" required placeholder="Ej: 65 kg / 15 reps" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
           </div>
-          <div>
+          <div id="repsHintWrapper">
             <label data-i18n="formRepsHint" class="block text-xs text-slate-400 mb-1">Reps / Serie</label>
             <select id="newRepsHint" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
               <option value="">Auto</option>
@@ -327,11 +326,11 @@
 
         <div>
           <label data-i18n="formDesc" class="block text-xs text-slate-400 mb-1">Descripción / Esquema (opcional)</label>
-          <textarea id="newDesc" rows="2" placeholder="Ej: 3-3-3-3 o For time: 21-15-9..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+          <textarea id="newDesc" rows="2" placeholder="Ej: 5x5 Ring rows o EMOM 10'..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500"></textarea>
         </div>
         <div>
           <label data-i18n="formComment" class="block text-xs text-slate-400 mb-1">Comentario / Sensaciones / Escala usada</label>
-          <input type="text" id="newComment" placeholder="Ej: Scaled con goma verde, buen ritmo" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+          <input type="text" id="newComment" placeholder="Ej: Scaled con goma verde, unbroken" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
         <button type="submit" data-i18n="formSubmit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white transition">
           Guardar entrenamiento
@@ -348,19 +347,24 @@
         <button onclick="closeSyncModal()" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <p data-i18n="syncModalDesc" class="text-xs text-slate-300 leading-relaxed">
-        Escribe una palabra clave secreta de al menos 6 caracteres (ej: marc-wod-2026). Úsala en PC y móvil para sincronizar tus entrenamientos en Firebase.
+        Escribe una palabra clave personal de al menos 6 caracteres (ej: marc-9482). Evita palabras genéricas como "crossfit" para no mezclar datos con otros compañeros del box.
       </p>
       <input type="text" id="syncKeyInput" placeholder="Min. 6 chars..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm" />
-      <div class="flex justify-end gap-2">
-        <button onclick="closeSyncModal()" data-i18n="cancelBtn" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700">Cancelar</button>
-        <button onclick="saveSyncKey()" data-i18n="saveBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Guardar clave</button>
+      <div class="flex items-center justify-between pt-1">
+        <button onclick="clearVaultData()" data-i18n="clearVaultBtn" class="px-3 py-2 rounded-xl text-xs font-medium text-red-300 hover:bg-red-950/60 border border-red-900/50 transition">
+          Vaciar esta carpeta
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closeSyncModal()" data-i18n="cancelBtn" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700">Cancelar</button>
+          <button onclick="saveSyncKey()" data-i18n="saveBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Guardar clave</button>
+        </div>
       </div>
     </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, doc, writeBatch, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, doc, writeBatch, onSnapshot, setDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBdYht-b9WMZx8ZnHFSbnxIl85PbQvR76Q",
@@ -412,19 +416,19 @@
         historySearchPh: "Buscar en todo tu historial o comentarios...",
         filterAllTypes: "Todos los tipos",
         addTitle: "Registrar nuevo entrenamiento",
-        autocompleteBadge: "Catálogo CrossFit completo",
         formDate: "Fecha",
         formType: "Tipo",
         formName: "Nombre del movimiento o benchmark",
         matchHistory: "✓ En tu historial",
-        formNamePh: "Escribe cualquier movimiento CrossFit (Clean, Ring row, Wall ball, Fran...)",
+        formNamePh: "Empieza a escribir para ver opciones...",
         formResult: "Resultado (ej: 65 kg, 12:45, 6+14 o 25 reps)",
         formRepsHint: "Reps / Serie",
         formDesc: "Descripción / Esquema (opcional)",
         formComment: "Comentario / Sensaciones / Escala usada",
         formSubmit: "Guardar entrenamiento",
         syncModalTitle: "Clave de Sincronización",
-        syncModalDesc: "Escribe una palabra clave secreta de al menos 6 caracteres (ej: marc-wod-2026). Úsala en PC y móvil para sincronizar tus entrenamientos en Firebase.",
+        syncModalDesc: "Escribe una palabra clave personal de al menos 6 caracteres (ej: marc-9482). Evita palabras genéricas como \"crossfit\" para no mezclar datos con otros compañeros del box.",
+        clearVaultBtn: "Vaciar esta carpeta",
         cancelBtn: "Cancelar",
         saveBtn: "Guardar clave",
         cloudActive: "Nube activa · {n} entrenos",
@@ -473,19 +477,19 @@
         historySearchPh: "Hae koko historiasta tai kommenteista...",
         filterAllTypes: "Kaikki tyypit",
         addTitle: "Kirjaa uusi harjoitus",
-        autocompleteBadge: "Täysi CrossFit-liikelista",
         formDate: "Päivämäärä",
         formType: "Tyyppi",
         formName: "Liikkeen tai benchmarkin nimi",
         matchHistory: "✓ Historiassasi",
-        formNamePh: "Kirjoita mikä tahansa CrossFit-liike (Clean, Ring row, Wall ball, Fran...)",
+        formNamePh: "Aloita kirjoittaminen nähdäksesi vaihtoehdot...",
         formResult: "Tulos (esim. 65 kg, 12:45, 6+14 tai 25 reps)",
         formRepsHint: "Toistot / Sarja",
         formDesc: "Kuvaus / Rakenne (valinnainen)",
         formComment: "Kommentti / Tuntemukset / Skaalaus",
         formSubmit: "Tallenna harjoitus",
         syncModalTitle: "Synkronointiavain",
-        syncModalDesc: "Kirjoita vähintään 6 merkin salainen avain (esim. marc-wod-2026). Käytä samaa avainta tietokoneella ja puhelimessa.",
+        syncModalDesc: "Kirjoita vähintään 6 merkin henkilökohtainen avain (esim. marc-9482). Vältä yleisiä sanoja kuten \"crossfit\", jotta tulokset eivät sekoitu muiden kanssa.",
+        clearVaultBtn: "Tyhjennä kansio",
         cancelBtn: "Peruuta",
         saveBtn: "Tallenna avain",
         cloudActive: "Pilvi aktiivinen · {n} treeniä",
@@ -534,19 +538,19 @@
         historySearchPh: "Search full history or comments...",
         filterAllTypes: "All types",
         addTitle: "Log new workout",
-        autocompleteBadge: "Full CrossFit catalog",
         formDate: "Date",
         formType: "Type",
         formName: "Movement or benchmark name",
         matchHistory: "✓ In your history",
-        formNamePh: "Type any CrossFit movement (Clean, Ring row, Wall ball, Fran...)",
+        formNamePh: "Start typing to see suggestions...",
         formResult: "Result (e.g. 65 kg, 12:45, 6+14 or 25 reps)",
         formRepsHint: "Reps / Set",
         formDesc: "Description / Scheme (optional)",
         formComment: "Comment / Notes / Scaling used",
         formSubmit: "Save workout",
         syncModalTitle: "Sync Key",
-        syncModalDesc: "Enter a secret passphrase of at least 6 characters (e.g. marc-wod-2026). Use the same key on PC and phone to sync via Firebase.",
+        syncModalDesc: "Enter a personal passphrase of at least 6 characters (e.g. marc-9482). Avoid generic words like \"crossfit\" so your logs don't mix with others.",
+        clearVaultBtn: "Clear this folder",
         cancelBtn: "Cancel",
         saveBtn: "Save key",
         cloudActive: "Cloud active · {n} workouts",
@@ -929,48 +933,74 @@
     }
 
     // ==========================================
-    // AUTOCOMPLETADO COMPLETO DE CROSSFIT
+    // AUTOCOMPLETADO FILTRADO POR TIPO DE ENTRENO
     // ==========================================
-    function getAutocompletePool() {
+    window.onFormTypeChange = () => {
       const selectedType = document.getElementById('newType').value;
+      const badge = document.getElementById('categoryCatalogBadge');
+      const repsWrapper = document.getElementById('repsHintWrapper');
+      const resWrapper = document.getElementById('resultColWrapper');
+
+      if (badge) badge.textContent = selectedType;
+
+      // Mostrar selector de "Reps / Serie" solo cuando es Strength
+      if (repsWrapper && resWrapper) {
+        if (selectedType === 'Strength') {
+          repsWrapper.classList.remove('hidden');
+          resWrapper.className = 'sm:col-span-2';
+        } else {
+          repsWrapper.classList.add('hidden');
+          resWrapper.className = 'sm:col-span-3';
+          document.getElementById('newRepsHint').value = '';
+        }
+      }
+
+      handleNameInput();
+    };
+
+    function getAutocompletePool() {
+      const selectedType = document.getElementById('newType').value; // 'Strength' | 'Gymnastics' | 'Metcon'
       const historyCounts = {};
 
+      // Filtrar historial estrictamente según la categoría seleccionada en el formulario
       workouts.forEach(w => {
         if (!w.name) return;
         const clean = w.name.trim();
         if (GENERIC_WOD_NAMES.has(clean.toLowerCase())) return;
+
+        const wType = (w.type || '').trim().toLowerCase();
+        const isGym = Boolean(w.gymMeta?.isGym) || wType === 'gymnastics' || wType === 'skill';
+        const isStrength = (wType === 'strength' || wType === 'weightlifting' || (w.maxWeight && w.maxWeight > 0)) && !isGym;
         const isKnownBenchmark = STANDARD_MOVEMENTS.Metcon.some(b => b.toLowerCase() === clean.toLowerCase());
-        const isStrengthOrGym = (w.type || '').toLowerCase() === 'strength' || (w.type || '').toLowerCase() === 'gymnastics' || (w.maxWeight && w.maxWeight > 0) || w.gymMeta?.isGym;
-        if (isStrengthOrGym || isKnownBenchmark) {
+
+        if (selectedType === 'Gymnastics' && isGym) {
+          historyCounts[clean] = (historyCounts[clean] || 0) + 1;
+        } else if (selectedType === 'Strength' && isStrength) {
+          historyCounts[clean] = (historyCounts[clean] || 0) + 1;
+        } else if (selectedType === 'Metcon' && (isKnownBenchmark || (!isStrength && !isGym))) {
           historyCounts[clean] = (historyCounts[clean] || 0) + 1;
         }
       });
 
       const pool = new Map();
+
+      // 1. Añadir coincidencias del historial de esa categoría
       Object.entries(historyCounts)
         .sort((a, b) => b[1] - a[1])
         .forEach(([name, count]) => {
           pool.set(name.toLowerCase(), { name, source: 'history', count });
         });
 
-      const orderedCategories = selectedType === 'Metcon'
-        ? ['Metcon', 'Gymnastics', 'Strength']
-        : selectedType === 'Gymnastics'
-          ? ['Gymnastics', 'Strength', 'Metcon']
-          : ['Strength', 'Gymnastics', 'Metcon'];
-
-      orderedCategories.forEach(cat => {
-        STANDARD_MOVEMENTS[cat].forEach(stdName => {
-          if (!pool.has(stdName.toLowerCase())) {
-            pool.set(stdName.toLowerCase(), { name: stdName, source: cat, count: 0 });
-          }
-        });
+      // 2. Añadir únicamente el catálogo de la categoría seleccionada (no mezclar fuerza dentro de gymnastics)
+      const categoryList = STANDARD_MOVEMENTS[selectedType] || [];
+      categoryList.forEach(stdName => {
+        if (!pool.has(stdName.toLowerCase())) {
+          pool.set(stdName.toLowerCase(), { name: stdName, source: selectedType, count: 0 });
+        }
       });
 
       return Array.from(pool.values());
     }
-
-    window.updateAutocompleteSuggestions = () => handleNameInput();
 
     window.handleNameInput = () => {
       const input = document.getElementById('newName');
@@ -983,8 +1013,8 @@
       badge.classList.toggle('hidden', !exactHistory);
 
       const matches = query
-        ? pool.filter(item => item.name.toLowerCase().includes(query)).slice(0, 15)
-        : pool.slice(0, 12);
+        ? pool.filter(item => item.name.toLowerCase().includes(query)).slice(0, 20)
+        : pool.slice(0, 15);
 
       if (matches.length === 0) {
         dropdown.classList.add('hidden');
@@ -1053,6 +1083,36 @@
       localStorage.setItem('wod_sync_key', syncKey);
       closeSyncModal();
       connectFirestore();
+    };
+
+    window.clearVaultData = async () => {
+      if (!syncKey || syncKey.length < 6) {
+        workouts = [];
+        localStorage.removeItem('wod_local_cache');
+        refreshUI();
+        closeSyncModal();
+        return;
+      }
+      const ok = confirm(`¿Seguro que quieres borrar todos los datos de la carpeta "${syncKey}"?`);
+      if (!ok) return;
+
+      try {
+        const colRef = collection(db, 'vaults', syncKey, 'workouts');
+        const snap = await getDocs(colRef);
+        const docs = snap.docs;
+        for (let i = 0; i < docs.length; i += 400) {
+          const batch = writeBatch(db);
+          docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+          await batch.commit();
+        }
+        workouts = [];
+        localStorage.removeItem('wod_local_cache');
+        refreshUI();
+        closeSyncModal();
+        showBanner('success', 'Carpeta vaciada', `Se han eliminado ${docs.length} registros.`);
+      } catch (err) {
+        showBanner('error', 'Error', err.message);
+      }
     };
 
     function connectFirestore() {
@@ -1223,6 +1283,7 @@
       e.target.reset();
       document.getElementById('newDate').valueAsDate = new Date();
       document.getElementById('matchBadge').classList.add('hidden');
+      onFormTypeChange();
 
       if (syncKey && syncKey.length >= 6) {
         try {
@@ -1266,7 +1327,10 @@
       if (tab === 'strength' && chartInstance) chartInstance.resize();
       if (tab === 'wods') renderWodsTab();
       if (tab === 'gymnastics') renderGymnasticsTab();
-      if (tab === 'add') window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tab === 'add') {
+        onFormTypeChange();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     };
 
     function getWodEntries() {
@@ -1300,9 +1364,6 @@
       renderHistory();
     }
 
-    // ==========================================
-    // RENDER PESTAÑA 1: FUERZA (CON CATÁLOGO COMPLETO)
-    // ==========================================
     function populateMovementSelector() {
       const select = document.getElementById('movementSelect');
       const currentVal = select.value;
@@ -1722,7 +1783,7 @@
     };
 
     // ==========================================
-    // RENDER PESTAÑA 3: GYMNASTICS (CON CATÁLOGO COMPLETO)
+    // RENDER PESTAÑA 3: GYMNASTICS
     // ==========================================
     function populateGymSelector() {
       const select = document.getElementById('gymSkillSelect');
@@ -1922,6 +1983,7 @@
 
     // Aplicar idioma guardado e iniciar Firebase
     setLanguage(currentLang);
+    onFormTypeChange();
     connectFirestore();
   </script>
 </body>

@@ -1,1787 +1,755 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22WodTrack%20-%20Fuerza%20%26%20WODs%22%2C%22short_name%22%3A%22WodTrack%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%7D" />
-  <title>WodTrack — Fuerza & WODs</title>
-
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS -->
+  <title>WodConnect Strength & WOD Tracker</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏋️</text></svg>" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-          colors: {
-            slate: {
-              850: '#172033',
-              900: '#0f172a',
-              950: '#090d16',
-            }
-          }
-        }
-      }
-    };
-  </script>
-
-  <!-- Chart.js for Strength Evolution Graphs -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
-  <!-- SheetJS (xlsx) for reading and exporting Excel / CSV files -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-  <style>
-    /* Custom scrollbar & mobile touch polish */
-    body {
-      background-color: #0f172a;
-      color: #f8fafc;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    .safe-pb {
-      padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
-    }
-    .nav-safe-pb {
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in {
-      animation: fadeIn 0.22s ease-out forwards;
-    }
-  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-orange-500 selection:text-white">
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
 
-  <!-- TOP HEADER (Desktop & Mobile) -->
-  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <!-- Brand -->
+  <!-- Barra superior -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
-          <!-- Barbell SVG Icon -->
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5v11M17.5 6.5v11M4 8.5v7M20 8.5v7M6.5 12h11M2 10.5v3M22 10.5v3" />
-          </svg>
+        <div class="bg-emerald-500/20 text-emerald-400 p-2 rounded-xl border border-emerald-500/30">
+          <i data-lucide="dumbbell" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">Wod<span class="text-orange-500">Track</span></h1>
-          <p id="syncStatusText" class="text-[11px] text-slate-400 font-medium mt-0.5 flex items-center gap-1">
-            <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-            <span>Conectando...</span>
-          </p>
+          <h1 class="font-bold text-base sm:text-lg leading-tight">WodConnect Tracker</h1>
+          <p id="syncStatusText" class="text-xs text-slate-400">Conectando...</p>
         </div>
       </div>
 
-      <!-- Desktop Navigation -->
-      <nav class="hidden md:flex items-center gap-1.5 bg-slate-850 p-1 rounded-xl border border-slate-800">
-        <button data-tab="strength" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-orange-500 text-white shadow-sm">
-          Fuerza & PRs
-        </button>
-        <button data-tab="add" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
-          + Añadir Entreno
-        </button>
-        <button data-tab="history" class="nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-all">
-          Historial & WODs
-      <!-- Quick Action / Sync Vault & PWA Tip Buttons -->
-      <div class="flex items-center gap-2">
-        <button id="openVaultModalBtn" title="Configurar Clave de Sincronización entre móvil y PC" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/70 transition-colors flex items-center gap-1.5 text-xs font-semibold">
-          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-          </svg>
-          <span id="headerVaultBadge" class="max-w-[90px] truncate">Clave Sync</span>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="openSyncModal()" id="syncKeyBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1.5 transition">
+          <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span id="syncKeyLabel">Clave Sync</span>
         </button>
 
-        <button id="openPwaModalBtn" title="Usar como App en el móvil" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/70 transition-colors flex items-center gap-1.5 text-xs font-semibold">
-          <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-          </svg>
-          <span class="hidden sm:inline">App Móvil</span>
+        <label class="cursor-pointer px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 transition shadow-sm">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>Subir Excel / CSV</span>
+          <input type="file" id="fileInput" class="hidden" accept=".xlsx,.xls,.csv,.tsv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+        </label>
+
+        <button onclick="exportData()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1.5 transition" title="Descargar copia de seguridad">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span class="hidden sm:inline">Backup</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- TOAST / NOTIFICATION BANNER -->
-  <div id="toastContainer" class="fixed top-20 right-4 left-4 md:left-auto md:w-96 z-50 pointer-events-none flex flex-col gap-2"></div>
-
-  <!-- MAIN CONTENT CONTAINER -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 safe-pb md:pb-12">
-
-    <!-- EMPTY STATE / ONBOARDING BANNER (Shown when 0 workouts exist) -->
-    <div id="emptyOnboarding" class="hidden mb-6 bg-gradient-to-br from-slate-800 to-slate-850 border border-slate-700/80 rounded-2xl p-5 sm:p-7 shadow-xl animate-fade-in">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <div class="space-y-2 max-w-xl">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-orange-500/15 text-orange-400 border border-orange-500/20">
-            Listo para WodConnect
-          </span>
-          <h2 class="text-xl sm:text-2xl font-extrabold text-white">Sube tu Excel de WodConnect y analiza tu fuerza</h2>
-          <p class="text-sm text-slate-300 leading-relaxed">
-            Importa tu historial directamente en formato <code class="text-orange-300 bg-slate-900 px-1.5 py-0.5 rounded">.xlsx</code> o <code class="text-orange-300 bg-slate-900 px-1.5 py-0.5 rounded">.csv</code>. Extraeremos automáticamente tus pesos máximos, calculará tus porcentajes de trabajo y podrás registrar nuevos entrenos desde el box.
-          </p>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-3 shrink-0">
-          <button onclick="switchTab('import')" class="px-5 py-3.5 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition-all flex items-center justify-center gap-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-            </svg>
-            Subir Excel / CSV
-          </button>
-          <button id="loadSampleBtnHero" class="px-5 py-3.5 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-[0.99] text-white font-semibold text-sm border border-slate-600 transition-all flex items-center justify-center gap-2">
-            Probar con datos de ejemplo
-          </button>
+  <!-- Banner de feedback / estado de subida -->
+  <div id="statusBanner" class="hidden max-w-6xl mx-auto px-4 pt-4">
+    <div id="statusBannerBox" class="p-3.5 rounded-xl border text-sm flex items-start justify-between gap-3">
+      <div class="flex items-start gap-2.5">
+        <i id="statusBannerIcon" data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5"></i>
+        <div>
+          <p id="statusBannerTitle" class="font-semibold"></p>
+          <p id="statusBannerMsg" class="text-xs opacity-90 mt-0.5"></p>
         </div>
       </div>
+      <button onclick="hideBanner()" class="text-xs opacity-70 hover:opacity-100">✕</button>
+    </div>
+  </div>
+
+  <!-- Navegación por pestañas -->
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <div class="flex gap-2 border-b border-slate-800 pb-2 overflow-x-auto">
+      <button onclick="switchTab('strength')" id="tab-strength" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white transition">
+        Evolución de Fuerza
+      </button>
+      <button onclick="switchTab('history')" id="tab-history" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition">
+        Historial y WODs (<span id="totalCount">0</span>)
+      </button>
+      <button onclick="switchTab('add')" id="tab-add" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition">
+        + Añadir Entreno
+      </button>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- TAB 1: FUERZA & PRs (STRENGTH EVOLUTION)                  -->
-    <!-- ========================================================= -->
-    <section id="tab-strength" class="tab-view space-y-5 animate-fade-in">
-      <!-- Movement Selector & Search Card -->
-      <div class="bg-slate-850 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+    <!-- PESTAÑA 1: FUERZA -->
+    <section id="view-strength" class="space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">Selecciona movimiento de fuerza</label>
+          <select id="movementSelect" onchange="renderStrengthChart()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-emerald-500">
+            <option value="">Sube tu Excel de WodConnect para ver movimientos...</option>
+          </select>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-center">
+          <span class="text-xs font-medium text-slate-400">Récord Personal (PR) detectado</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="prValue" class="text-3xl font-extrabold text-emerald-400">--</span>
+            <span id="prDate" class="text-xs text-slate-400"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gráfico -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6">
+        <h2 class="text-sm font-semibold text-slate-300 mb-4">Progresión de carga máxima por sesión</h2>
+        <div class="h-64 sm:h-80 w-full">
+          <canvas id="strengthChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Tabla de porcentajes -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6">
+        <h3 class="text-sm font-semibold text-slate-300 mb-3">Tabla rápida de porcentajes sobre tu PR</h3>
+        <div id="percentagesGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-9 gap-2.5 text-center">
+          <p class="col-span-full text-xs text-slate-500">Selecciona un movimiento con peso registrado para calcular porcentajes.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: HISTORIAL -->
+    <section id="view-history" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input type="text" id="searchInput" oninput="renderHistory()" placeholder="Buscar por WOD, movimiento o comentario..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+        <select id="typeFilter" onchange="renderHistory()" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm">
+          <option value="ALL">Todos los tipos</option>
+          <option value="Strength">Strength (Fuerza)</option>
+          <option value="Metcon">Metcon / WOD</option>
+        </select>
+      </div>
+      <div id="historyList" class="space-y-3"></div>
+    </section>
+
+    <!-- PESTAÑA 3: AÑADIR ENTRENO -->
+    <section id="view-add" class="hidden max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">Registrar nuevo entrenamiento</h2>
+        <span class="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">Autocompletado activo</span>
+      </div>
+
+      <form id="addWorkoutForm" onsubmit="handleAddWorkout(event)" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-white">Evolución de Fuerza</h2>
-            <p class="text-xs text-slate-400">Selecciona un levantamiento para ver tu progresión y porcentajes</p>
+            <label class="block text-xs text-slate-400 mb-1">Fecha</label>
+            <input type="date" id="newDate" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
           </div>
-          <!-- Movement Dropdown / Search Input -->
-          <div class="relative w-full sm:w-72">
-            <select id="movementSelect" class="w-full h-11 pl-3.5 pr-9 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm font-semibold focus:outline-none focus:border-orange-500 appearance-none">
-              <option value="">Cargando movimientos...</option>
-            </select>
-            <svg class="w-4 h-4 text-slate-400 absolute right-3 top-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
-          </div>
-        </div>
-
-        <!-- Quick Frequent Movements Pills -->
-        <div id="movementPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1 pb-0.5">
-          <!-- Populated dynamically -->
-        </div>
-      </div>
-
-      <!-- KPI Cards Grid -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <!-- PR All Time -->
-        <div class="bg-slate-850 border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
-          <div class="absolute right-0 top-0 w-16 h-16 bg-orange-500/10 rounded-bl-full"></div>
-          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">PR Histórico</p>
-          <div class="mt-1.5 flex items-baseline gap-1">
-            <span id="kpiPrWeight" class="text-2xl sm:text-3xl font-extrabold text-orange-400">—</span>
-            <span class="text-xs font-bold text-slate-400">kg</span>
-          </div>
-          <p id="kpiPrDate" class="text-[11px] text-slate-400 mt-1 truncate">Sin registros</p>
-        </div>
-
-        <!-- Last Session Max -->
-        <div class="bg-slate-850 border border-slate-800 rounded-2xl p-4 relative overflow-hidden">
-          <div class="absolute right-0 top-0 w-16 h-16 bg-emerald-500/10 rounded-bl-full"></div>
-          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Última Marca</p>
-          <div class="mt-1.5 flex items-baseline gap-1">
-            <span id="kpiLastWeight" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">—</span>
-            <span class="text-xs font-bold text-slate-400">kg</span>
-          </div>
-          <p id="kpiLastDate" class="text-[11px] text-slate-400 mt-1 truncate">—</p>
-        </div>
-
-        <!-- Estimated 1RM (Epley) -->
-        <div class="bg-slate-850 border border-slate-800 rounded-2xl p-4">
-          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-            1RM Estimado
-            <span title="Calculado automáticamente cuando el entreno indica repeticiones (ej. 6-6-6-6 o 5RM)" class="text-slate-500 cursor-help">ⓘ</span>
-          </p>
-          <div class="mt-1.5 flex items-baseline gap-1">
-            <span id="kpiEst1Rm" class="text-2xl sm:text-3xl font-extrabold text-white">—</span>
-            <span class="text-xs font-bold text-slate-400">kg</span>
-          </div>
-          <p id="kpiEst1RmNote" class="text-[11px] text-slate-400 mt-1 truncate">Fórmula Epley</p>
-        </div>
-
-        <!-- Total Sessions & Trend -->
-        <div class="bg-slate-850 border border-slate-800 rounded-2xl p-4">
-          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Sesiones</p>
-          <div class="mt-1.5 flex items-baseline gap-2">
-            <span id="kpiTotalSessions" class="text-2xl sm:text-3xl font-extrabold text-white">0</span>
-            <span id="kpiProgressBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">—</span>
-          </div>
-          <p class="text-[11px] text-slate-400 mt-1 truncate">Histórico registrado</p>
-        </div>
-      </div>
-
-      <!-- Main Chart + Percentages Calculator Split -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <!-- Chart Container (2 cols on desktop) -->
-        <div class="lg:col-span-2 bg-slate-850 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div>
-              <h3 id="chartTitle" class="text-base font-bold text-white">Progresión de carga (kg)</h3>
-              <p class="text-xs text-slate-400">Toca un punto para ver las series exactas y tus notas</p>
-            </div>
-            <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
-              <button id="chartMetricMaxBtn" class="px-2.5 py-1.5 rounded-lg font-semibold bg-slate-700 text-white transition-all">Peso Máx.</button>
-              <button id="chartMetric1RmBtn" class="px-2.5 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition-all">1RM Est.</button>
-            </div>
-          </div>
-
-          <div class="relative flex-1 min-h-[260px] sm:min-h-[310px] w-full">
-            <canvas id="strengthChart"></canvas>
-            <div id="noChartDataMsg" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-6">
-              <p class="text-sm font-semibold text-slate-300">No hay datos numéricos de peso para este movimiento</p>
-              <p class="text-xs text-slate-500 mt-1">Selecciona otro ejercicio o registra una marca con peso (ej. 60 kg).</p>
-            </div>
-          </div>
-
-          <!-- Selected Session Detail Box (Interactive on click/hover) -->
-          <div id="selectedPointDetail" class="mt-4 p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs space-y-1.5">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-orange-400" id="detailDate">Última sesión registrada</span>
-              <span class="font-mono font-bold text-white bg-slate-800 px-2 py-0.5 rounded" id="detailSets">—</span>
-            </div>
-            <p class="text-slate-300 italic" id="detailComment">Selecciona un punto en la gráfica para inspeccionar tus notas.</p>
-          </div>
-        </div>
-
-        <!-- Percentages Calculator Card (1 col on desktop) -->
-        <div class="bg-slate-850 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <div>
-              <h3 class="text-base font-bold text-white">Tabla de Porcentajes</h3>
-              <p class="text-xs text-slate-400">Listo para cargar la barra</p>
-            </div>
-            <!-- Rounding selector -->
-            <select id="plateRoundSelect" title="Redondeo de discos" class="h-9 px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200 focus:outline-none focus:border-orange-500">
-              <option value="0.5">Redondeo 0.5 kg</option>
-              <option value="1">Redondeo 1 kg</option>
-              <option value="2.5" selected>Redondeo 2.5 kg</option>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tipo</label>
+            <select id="newType" onchange="updateAutocompleteSuggestions()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm">
+              <option value="Strength">Strength (Halterofilia / Fuerza)</option>
+              <option value="Gymnastics">Gymnastics / Skill</option>
+              <option value="Metcon">Metcon / WOD</option>
             </select>
           </div>
-
-          <!-- Base Weight Override Input -->
-          <div class="mb-3 p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
-            <label for="calcBaseWeight" class="text-xs font-semibold text-slate-300">Peso base (100%):</label>
-            <div class="flex items-center gap-1.5">
-              <input type="number" step="0.5" id="calcBaseWeight" placeholder="0" class="w-20 h-9 px-2.5 rounded-lg bg-slate-800 border border-slate-700 text-right font-bold text-orange-400 text-sm focus:outline-none focus:border-orange-500" />
-              <span class="text-xs font-bold text-slate-400">kg</span>
-            </div>
-          </div>
-
-          <!-- Percentages Grid -->
-          <div id="percentagesGrid" class="grid grid-cols-2 gap-2 flex-1">
-            <!-- Populated dynamically -->
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- TAB 2: AÑADIR ENTRENO (LOG NEW WORKOUT)                   -->
-    <!-- ========================================================= -->
-    <section id="tab-add" class="tab-view hidden max-w-2xl mx-auto animate-fade-in">
-      <div class="bg-slate-850 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xl">
-        <div class="mb-5">
-          <h2 id="formTitle" class="text-xl font-extrabold text-white">Registrar Nuevo Entrenamiento</h2>
-          <p class="text-xs sm:text-sm text-slate-400 mt-1">Guarda tus marcas al momento desde el box. Se sincronizará automáticamente.</p>
         </div>
 
-        <form id="workoutForm" class="space-y-4">
-          <input type="hidden" id="editWorkoutId" value="" />
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Date -->
-            <div>
-              <label for="inputDate" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Fecha *</label>
-              <input type="date" id="inputDate" required class="w-full h-12 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-orange-500" />
-            </div>
-
-            <!-- Workout Type -->
-            <div>
-              <label for="inputType" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Tipo de Sesión *</label>
-              <select id="inputType" class="w-full h-12 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm font-semibold focus:outline-none focus:border-orange-500">
-                <option value="Strength">Strength (Fuerza)</option>
-                <option value="Metcon">Metcon (WOD)</option>
-                <option value="Weightlifting">Weightlifting (Halterofilia)</option>
-                <option value="Gymnastics">Gymnastics (Gimnásticos)</option>
-                <option value="Conditioning">Conditioning (Cardio / Erg)</option>
-                <option value="Other">Otro</option>
-              </select>
-            </div>
+        <div class="relative">
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs text-slate-400">Nombre del movimiento o benchmark</label>
+            <span id="matchBadge" class="hidden text-[11px] text-emerald-400 font-medium">✓ Coincide con tu historial</span>
           </div>
-
-          <!-- Workout Name with Datalist Autocomplete -->
-          <div>
-            <label for="inputName" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Nombre del Ejercicio o WOD *</label>
-            <input type="text" id="inputName" list="workoutNamesList" required placeholder="Ej: Push press, Back Squat, Fran, Clean & Jerk..." class="w-full h-12 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-orange-500" />
-            <datalist id="workoutNamesList"></datalist>
-          </div>
-
-          <!-- Result (Weights, Rounds, Time) -->
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label for="inputResult" class="block text-xs font-bold uppercase tracking-wider text-slate-300">Resultado / Pesos *</label>
-              <span class="text-[11px] text-orange-400 font-medium">Formato WodConnect o peso directo</span>
-            </div>
-            <input type="text" id="inputResult" required placeholder="Ej: 50, 52.5, 55, 55 kg  o  11:42  o  6 rounds + 8 reps" class="w-full h-12 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm font-semibold focus:outline-none focus:border-orange-500" />
-            <p class="text-[11px] text-slate-400 mt-1">Si escribes varios pesos separados por comas (ej. <code class="text-slate-300">60, 65, 70 kg</code>), se tomará el máximo (70 kg) para tu gráfica de fuerza.</p>
-          </div>
-
-          <!-- Workout Description (Optional) -->
-          <div>
-            <label for="inputDescription" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Esquema / Descripción <span class="text-slate-500 font-normal">(Opcional)</span></label>
-            <textarea id="inputDescription" rows="3" placeholder="Ej: 6-6-6-6 @ 21X0, Rest 2:30&#10;o 21-15-9 Thrusters & Pull-ups" class="w-full p-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-orange-500"></textarea>
-          </div>
-
-          <!-- Comment / Notes -->
-          <div>
-            <label for="inputComment" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">Sensaciones / Notas <span class="text-slate-500 font-normal">(Opcional)</span></label>
-            <input type="text" id="inputComment" placeholder="Ej: Muy buenas sensaciones, subir 2.5 kg la próxima vez" class="w-full h-12 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-orange-500" />
-          </div>
-
-          <!-- Action Buttons -->
-          <div class="pt-2 flex flex-col sm:flex-row gap-3">
-            <button type="submit" id="saveWorkoutBtn" class="flex-1 h-12 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition-all flex items-center justify-center gap-2">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-              <span id="saveBtnLabel">Guardar Entrenamiento</span>
-            </button>
-            <button type="button" id="cancelEditBtn" class="hidden h-12 px-5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm border border-slate-700 transition-all">
-              Cancelar edición
-            </button>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- TAB 3: HISTORIAL & WODs (SEARCHABLE LOG)                  -->
-    <!-- ========================================================= -->
-    <section id="tab-history" class="tab-view hidden space-y-4 animate-fade-in">
-      <!-- Search and Filters Header -->
-      <div class="bg-slate-850 border border-slate-800 rounded-2xl p-4 shadow-lg space-y-3">
-        <div class="flex flex-col sm:flex-row gap-3">
-          <!-- Search Input -->
-          <div class="relative flex-1">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input type="text" id="historySearchInput" placeholder="Buscar WOD, movimiento, descripción o nota (ej. Fran, Squat, buena)..." class="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:border-orange-500" />
-          </div>
-          <div class="flex items-center justify-between sm:justify-end gap-2 text-xs text-slate-400 font-semibold px-1">
-            <span>Mostrando <strong id="historyCountLabel" class="text-white">0</strong> registros</span>
-          </div>
+          <input
+            type="text"
+            id="newName"
+            required
+            autocomplete="off"
+            oninput="handleNameInput()"
+            onfocus="handleNameInput()"
+            placeholder="Empieza a escribir (ej: Clean, Back squat, Push press, Fran...)"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500"
+          />
+          <!-- Desplegable custom de autocompletado -->
+          <div id="autocompleteDropdown" class="hidden absolute z-40 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl shadow-2xl divide-y divide-slate-800/70"></div>
         </div>
 
-        <!-- Type Filter Chips -->
-        <div id="typeFilterChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          <!-- Populated dynamically -->
-        </div>
-      </div>
-
-      <!-- Workout Cards List -->
-      <div id="historyListContainer" class="space-y-3">
-        <!-- Populated dynamically -->
-      </div>
-
-      <!-- Load More Button -->
-      <div id="loadMoreWrapper" class="hidden pt-2 text-center">
-        <button id="loadMoreHistoryBtn" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold border border-slate-700 transition-all">
-          Cargar más entrenamientos
-        </button>
-      </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- TAB 4: IMPORTAR / DATOS (EXCEL UPLOAD & BACKUP)           -->
-    <!-- ========================================================= -->
-    <section id="tab-import" class="tab-view hidden max-w-3xl mx-auto space-y-5 animate-fade-in">
-      <!-- Upload Card -->
-      <div class="bg-slate-850 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xl">
-        <h2 class="text-xl font-extrabold text-white">Importar desde WodConnect</h2>
-        <p class="text-xs sm:text-sm text-slate-400 mt-1">
-          Sube el archivo Excel (<code class="text-orange-300">.xlsx</code>, <code class="text-orange-300">.xls</code>) o <code class="text-orange-300">.csv</code> exportado desde WodConnect. Si vuelves a subir un archivo actualizado en el futuro, <strong>detectaremos los IDs existentes para no duplicar entrenamientos</strong>.
-        </p>
-
-        <!-- Dropzone -->
-        <label id="dropZone" for="fileInput" class="mt-5 flex flex-col items-center justify-center w-full min-h-[190px] border-2 border-dashed border-slate-700 hover:border-orange-500 rounded-2xl bg-slate-900/60 hover:bg-slate-900 transition-all cursor-pointer p-6 text-center group">
-          <div class="w-12 h-12 rounded-2xl bg-orange-500/15 text-orange-400 group-hover:scale-110 transition-transform flex items-center justify-center mb-3">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-            </svg>
-          </div>
-          <p class="text-sm sm:text-base font-bold text-white">Toca aquí para elegir tu archivo o arrástralo</p>
-          <p class="text-xs text-slate-400 mt-1">Soporta Excel (.xlsx, .xls) y CSV de WodConnect</p>
-          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv,.tsv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden" />
-        </label>
-
-        <!-- Import Summary Box (Hidden until file imported) -->
-        <div id="importResultBox" class="hidden mt-4 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-sm space-y-1">
-          <p class="font-bold text-emerald-400" id="importResultTitle">Importación completada</p>
-          <p class="text-xs text-slate-300" id="importResultStats"></p>
-        </div>
-
-        <!-- Sample Data Helper -->
-        <div class="mt-5 pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p class="text-xs text-slate-400">¿Quieres ver cómo luce con datos antes de subir el tuyo?</p>
-          <button id="loadSampleBtnTab" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-all shrink-0">
-            Cargar entrenos de prueba
-          </button>
-        </div>
-      </div>
-
-      <!-- Export & Management Card -->
-      <div class="bg-slate-850 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-lg space-y-4">
         <div>
-          <h3 class="text-base font-bold text-white">Copia de Seguridad y Exportación</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Descarga todo tu historial (incluidos los nuevos entrenamientos añadidos aquí) en formato Excel.</p>
+          <label class="block text-xs text-slate-400 mb-1">Resultado (ej: 50, 50, 52.5 kg o 12:45)</label>
+          <input type="text" id="newResult" required placeholder="Ej: 65 kg" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
-
-        <div class="flex flex-wrap gap-3">
-          <button id="exportXlsxBtn" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 transition-all flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            Descargar Excel (.xlsx)
-          </button>
-
-          <button id="exportCsvBtn" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition-all flex items-center gap-2">
-            Descargar CSV
-          </button>
-
-          <button id="exportJsonBtn" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition-all flex items-center gap-2">
-            Copia JSON
-          </button>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Descripción / Esquema (opcional)</label>
+          <textarea id="newDesc" rows="2" placeholder="Ej: E2MOM 6x2 @ 80%" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500"></textarea>
         </div>
-
-        <!-- Danger Zone -->
-        <div class="pt-4 border-t border-slate-800 flex items-center justify-between gap-4">
-          <div>
-            <p class="text-xs font-bold text-rose-400">Borrar todos los datos</p>
-            <p class="text-[11px] text-slate-500">Elimina los entrenamientos guardados en tu cuenta para empezar de cero.</p>
-          </div>
-          <button id="clearAllDataBtn" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold transition-all shrink-0">
-            Vaciar historial
-          </button>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Comentario / Sensaciones</label>
+          <input type="text" id="newComment" placeholder="Ej: Buena velocidad de barra" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
-      </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white transition">
+          Guardar entrenamiento
+        </button>
+      </form>
     </section>
-
   </main>
 
-  <!-- MOBILE BOTTOM NAVIGATION BAR -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 nav-safe-pb">
-    <div class="grid grid-cols-4 h-16">
-      <button data-tab="strength" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-orange-500 font-bold">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-        </svg>
-        <span class="text-[11px]">Fuerza</span>
-      </button>
-
-      <button data-tab="add" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-        </svg>
-        <span class="text-[11px]">Añadir</span>
-      </button>
-
-      <button data-tab="history" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-        </svg>
-        <span class="text-[11px]">Historial</span>
-      </button>
-
-      <button data-tab="import" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-        </svg>
-        <span class="text-[11px]">Datos</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- MODAL: HOW TO INSTALL ON MOBILE WITHOUT APP STORE -->
-  <div id="pwaModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-850 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-fade-in">
+  <!-- Modal de Clave de Sincronización -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-extrabold text-white">Úsala como App en tu móvil</h3>
-        <button id="closePwaModalBtn" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+        <h3 class="font-bold text-base">Clave de Sincronización</h3>
+        <button onclick="closeSyncModal()" class="text-slate-400 hover:text-white">✕</button>
       </div>
-      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-        No necesitas cuenta de desarrollador ni pasar por App Store / Google Play. Puedes fijar esta web en tu pantalla de inicio y se abrirá a pantalla completa como una app nativa:
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Escribe una palabra clave secreta de <strong>al menos 6 caracteres</strong> (ej: <code>marc-wod-2026</code>). Úsala tanto en tu PC como en tu móvil para sincronizar todos tus entrenamientos en Firebase.
       </p>
-      <div class="space-y-3 text-xs text-slate-300">
-        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-          <p class="font-bold text-orange-400 mb-1">En iPhone (Safari):</p>
-          <p>1. Pulsa el icono <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba) en la barra inferior.<br/>2. Baja y toca <strong>"Añadir a pantalla de inicio"</strong>.</p>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-          <p class="font-bold text-emerald-400 mb-1">En Android (Chrome):</p>
-          <p>1. Pulsa el menú de los <strong>tres puntos (⋮)</strong> arriba a la derecha.<br/>2. Toca <strong>"Añadir a pantalla de inicio"</strong> o <strong>"Instalar aplicación"</strong>.</p>
-        </div>
-      </div>
-      <button id="confirmPwaModalBtn" class="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm transition-all">
-        ¡Entendido!
-      </button>
-    </div>
-  </div>
-
-  <!-- MODAL: SYNC VAULT KEY (CLOUD SYNC ACROSS MOBILE & PC) -->
-  <div id="vaultModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-850 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-fade-in">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-            </svg>
-          </span>
-          <h3 class="text-lg font-extrabold text-white">Clave de Sincronización</h3>
-        </div>
-        <button id="closeVaultModalBtn" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-        Escribe una <strong>palabra clave secreta</strong> (por ejemplo: <code class="text-emerald-400 bg-slate-900 px-1.5 py-0.5 rounded">mi-box-2026</code>). Si pones exactamente la misma clave en tu ordenador y en tu móvil, ambos compartirán tus entrenamientos en tiempo real.
-      </p>
-
-      <form id="vaultForm" class="space-y-3">
-        <div>
-          <label for="vaultKeyInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Tu clave personal (mín. 6 caracteres)</label>
-          <input type="text" id="vaultKeyInput" minlength="6" required placeholder="Ej: wod-carlos-99" class="w-full h-11 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm font-mono font-bold focus:outline-none focus:border-emerald-500" />
-        </div>
-        <div class="flex gap-2.5 pt-1">
-          <button type="submit" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition-all">
-            Conectar y Sincronizar
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL: CUSTOM CONFIRMATION DIALOG (Replaces browser confirm()) -->
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-850 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-fade-in">
-      <h3 id="confirmModalTitle" class="text-lg font-extrabold text-white">¿Confirmar acción?</h3>
-      <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
-      <div class="flex gap-3 pt-1">
-        <button id="confirmModalCancel" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm border border-slate-700">
-          Cancelar
-        </button>
-        <button id="confirmModalOk" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm">
-          Sí, continuar
-        </button>
+      <input type="text" id="syncKeyInput" placeholder="Mínimo 6 caracteres..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeSyncModal()" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700">Cancelar</button>
+        <button onclick="saveSyncKey()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Guardar clave</button>
       </div>
     </div>
   </div>
 
-  <!-- FIREBASE & APPLICATION LOGIC -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, doc, writeBatch, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    // 1. STATE & FIREBASE CONFIGURATION
-    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyBdYht-b9WMZx8ZnHFSbnxIl85PbQvR76Q",
       authDomain: "wodconnect-tracker.firebaseapp.com",
       projectId: "wodconnect-tracker",
       storageBucket: "wodconnect-tracker.firebasestorage.app",
       messagingSenderId: "798576292604",
-      appId: "1:798576292604:web:6c276a74453b37f1141d79",
-      measurementId: "G-Q28QRJ587C"
+      appId: "1:798576292604:web:6c276a74453b37f1141d79"
     };
 
-    const VAULT_STORAGE_KEY = 'wodtrack_vault_key_v1';
-    const LOCAL_CACHE_KEY = 'wodtrack_cached_workouts_v1';
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
-    let db = null;
-    let isCloudReady = false;
-    let unsubscribeFirestore = null;
-    let currentVaultKey = localStorage.getItem(VAULT_STORAGE_KEY) || '';
+    // Diccionario estándar de movimientos de halterofilia, fuerza, gimnásticos y benchmarks
+    const STANDARD_MOVEMENTS = {
+      Strength: [
+        "Back squat", "Front squat", "Overhead squat", "Box squat",
+        "Deadlift", "Sumo deadlift", "Romanian deadlift",
+        "Clean", "Power clean", "Squat clean", "Hang clean", "Hang power clean", "Clean pull",
+        "Clean & jerk", "Jerk", "Push jerk", "Split jerk",
+        "Snatch", "Power snatch", "Squat snatch", "Hang snatch", "Hang power snatch", "Snatch pull", "Snatch balance",
+        "Push press", "Strict press", "Shoulder press", "Bench press", "Incline bench press",
+        "Thruster", "Cluster", "Turkish get-up", "Weighted pull-up", "Weighted dip"
+      ],
+      Gymnastics: [
+        "Pull-ups", "Strict pull-ups", "Chest-to-bar pull-ups", "Bar muscle-up", "Ring muscle-up",
+        "Handstand push-ups", "Strict handstand push-ups", "Handstand walk",
+        "Toes-to-bar", "Double-unders", "Pistol squats", "Rope climbs"
+      ],
+      Metcon: [
+        "Fran", "Cindy", "Grace", "Isabel", "Helen", "Karen", "Murph", "DT",
+        "Annie", "Diane", "Elizabeth", "Jackie", "Nancy", "Mary", "Amanda",
+        "Filthy Fifty", "Fight Gone Bad", "Kelly", "Eva", "Linda", "Angie", "Barbara", "Chelsea"
+      ]
+    };
 
-    // In-memory workouts store (pre-loaded from local cache for instant offline startup)
-    let workouts = loadLocalCache();
-    let selectedMovement = '';
-    let chartMetric = 'max'; // 'max' | 'e1rm'
-    let strengthChartInstance = null;
-    let historyTypeFilter = 'ALL';
-    let historyVisibleLimit = 25;
+    let workouts = [];
+    let syncKey = localStorage.getItem('wod_sync_key') || '';
+    let unsubscribe = null;
+    let chartInstance = null;
 
-    function loadLocalCache() {
-      try {
-        const raw = localStorage.getItem(LOCAL_CACHE_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch {
-        return [];
+    lucide.createIcons();
+    document.getElementById('newDate').valueAsDate = new Date();
+
+    // Cerrar desplegable de autocompletado al hacer clic fuera
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('autocompleteDropdown');
+      const input = document.getElementById('newName');
+      if (dropdown && !dropdown.contains(e.target) && e.target !== input) {
+        dropdown.classList.add('hidden');
       }
+    });
+
+    // Construir lista inteligente de sugerencias combinando historial propio + estándar
+    function getAutocompletePool() {
+      const selectedType = document.getElementById('newType').value;
+      const historyCounts = {};
+
+      workouts.forEach(w => {
+        if (!w.name) return;
+        // Para Metcon en historial, solo incluimos si tiene peso o coincide con benchmarks conocidos para no ensuciar con WODs únicos del día
+        const isKnownBenchmark = STANDARD_MOVEMENTS.Metcon.some(b => b.toLowerCase() === w.name.trim().toLowerCase());
+        const isStrengthOrGym = (w.type || '').toLowerCase() === 'strength' || (w.type || '').toLowerCase() === 'gymnastics' || (w.maxWeight && w.maxWeight > 0);
+        if (isStrengthOrGym || isKnownBenchmark) {
+          historyCounts[w.name.trim()] = (historyCounts[w.name.trim()] || 0) + 1;
+        }
+      });
+
+      const pool = new Map();
+
+      // 1. Añadir primero los del historial propio (tienen prioridad para mantener el nombre exacto de WodConnect)
+      Object.entries(historyCounts)
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([name, count]) => {
+          pool.set(name.toLowerCase(), { name, source: 'history', count });
+        });
+
+      // 2. Añadir los estándar de la categoría seleccionada (y luego el resto si no están duplicados)
+      const orderedCategories = selectedType === 'Metcon'
+        ? ['Metcon', 'Strength', 'Gymnastics']
+        : selectedType === 'Gymnastics'
+          ? ['Gymnastics', 'Strength', 'Metcon']
+          : ['Strength', 'Gymnastics', 'Metcon'];
+
+      orderedCategories.forEach(cat => {
+        STANDARD_MOVEMENTS[cat].forEach(stdName => {
+          if (!pool.has(stdName.toLowerCase())) {
+            pool.set(stdName.toLowerCase(), { name: stdName, source: cat, count: 0 });
+          }
+        });
+      });
+
+      return Array.from(pool.values());
     }
 
-    function saveLocalCache(items) {
-      try {
-        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(items));
-      } catch (e) {
-        console.warn('No se pudo guardar caché local:', e);
+    window.updateAutocompleteSuggestions = () => {
+      handleNameInput();
+    };
+
+    window.handleNameInput = () => {
+      const input = document.getElementById('newName');
+      const dropdown = document.getElementById('autocompleteDropdown');
+      const badge = document.getElementById('matchBadge');
+      const query = input.value.trim().toLowerCase();
+      const pool = getAutocompletePool();
+
+      // Comprobar si coincide exactamente con alguno del historial
+      const exactHistory = pool.find(item => item.source === 'history' && item.name.toLowerCase() === query);
+      badge.classList.toggle('hidden', !exactHistory);
+
+      const matches = query
+        ? pool.filter(item => item.name.toLowerCase().includes(query)).slice(0, 12)
+        : pool.slice(0, 10);
+
+      if (matches.length === 0) {
+        dropdown.classList.add('hidden');
+        return;
       }
+
+      dropdown.innerHTML = matches.map(item => {
+        const tag = item.source === 'history'
+          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Tu historial (${item.count})</span>`
+          : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">${item.source}</span>`;
+        return `
+          <button type="button" onclick="selectAutocomplete('${item.name.replace(/'/g, "\\'")}')" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
+            <span class="text-sm font-medium text-slate-100">${item.name}</span>
+            ${tag}
+          </button>
+        `;
+      }).join('');
+
+      dropdown.classList.remove('hidden');
+    };
+
+    window.selectAutocomplete = (name) => {
+      document.getElementById('newName').value = name;
+      document.getElementById('autocompleteDropdown').classList.add('hidden');
+      document.getElementById('matchBadge').classList.remove('hidden');
+      document.getElementById('newResult').focus();
+    };
+
+    // Banner helper
+    window.showBanner = (type, title, msg) => {
+      const banner = document.getElementById('statusBanner');
+      const box = document.getElementById('statusBannerBox');
+      const icon = document.getElementById('statusBannerIcon');
+      document.getElementById('statusBannerTitle').textContent = title;
+      document.getElementById('statusBannerMsg').textContent = msg;
+
+      box.className = 'p-3.5 rounded-xl border text-sm flex items-start justify-between gap-3 ';
+      if (type === 'error') {
+        box.className += 'bg-red-950/70 border-red-700/60 text-red-200';
+        icon.setAttribute('data-lucide', 'alert-circle');
+      } else if (type === 'success') {
+        box.className += 'bg-emerald-950/70 border-emerald-700/60 text-emerald-200';
+        icon.setAttribute('data-lucide', 'check-circle-2');
+      } else {
+        box.className += 'bg-sky-950/70 border-sky-700/60 text-sky-200';
+        icon.setAttribute('data-lucide', 'loader-2');
+      }
+      banner.classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.hideBanner = () => document.getElementById('statusBanner').classList.add('hidden');
+
+    // Sync Key management
+    window.openSyncModal = () => {
+      document.getElementById('syncKeyInput').value = syncKey;
+      document.getElementById('syncModal').classList.remove('hidden');
+    };
+    window.closeSyncModal = () => document.getElementById('syncModal').classList.add('hidden');
+
+    window.saveSyncKey = () => {
+      const val = document.getElementById('syncKeyInput').value.trim();
+      if (val.length < 6) {
+        alert('La clave debe tener al menos 6 caracteres para cumplir las reglas de Firebase.');
+        return;
+      }
+      syncKey = val;
+      localStorage.setItem('wod_sync_key', syncKey);
+      closeSyncModal();
+      connectFirestore();
+    };
+
+    function connectFirestore() {
+      if (unsubscribe) unsubscribe();
+
+      if (!syncKey || syncKey.length < 6) {
+        document.getElementById('syncStatusText').textContent = '⚠️ Configura tu Clave Sync para guardar';
+        document.getElementById('syncKeyLabel').textContent = 'Sin clave';
+        const cached = localStorage.getItem('wod_local_cache');
+        if (cached) {
+          workouts = JSON.parse(cached);
+          refreshUI();
+        }
+        return;
+      }
+
+      document.getElementById('syncKeyLabel').textContent = syncKey;
+      document.getElementById('syncStatusText').textContent = 'Sincronizando con Firebase...';
+
+      const colRef = collection(db, 'vaults', syncKey, 'workouts');
+      unsubscribe = onSnapshot(colRef, (snapshot) => {
+        workouts = snapshot.docs.map(d => d.data());
+        localStorage.setItem('wod_local_cache', JSON.stringify(workouts));
+        document.getElementById('syncStatusText').textContent = `Nube activa · ${workouts.length} entrenamientos`;
+        refreshUI();
+      }, (err) => {
+        console.error('Firestore error:', err);
+        document.getElementById('syncStatusText').textContent = 'Error de conexión (modo local)';
+        showBanner('error', 'Error de permisos en Firebase', `Detalle: ${err.message}. Asegúrate de haber publicado las reglas en Firestore y usar una clave de >= 6 caracteres.`);
+      });
     }
 
-    function sanitizeVaultKey(raw) {
-      return String(raw || '')
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]/g, '-');
+    // Parseo de fechas DD/MM/YYYY o YYYY-MM-DD
+    function parseDateValue(raw) {
+      if (!raw) return '1970-01-01';
+      if (typeof raw === 'number') {
+        const d = XLSX.SSF.parse_date_code(raw);
+        if (d) return `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+      }
+      const str = String(raw).trim();
+      const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+      return str.slice(0, 10);
     }
 
-    // =========================================================================
-    // 2. FIREBASE INITIALIZATION & REAL-TIME SYNC
-    // =========================================================================
-    function initFirebase() {
-      const syncDot = document.getElementById('syncDot');
-      const syncText = document.getElementById('syncStatusText').querySelector('span:last-child');
+    // Extraer peso máximo de cadenas como "47.5, 47.5, 47.5, 47.5 kg" o "135 lbs"
+    function extractMaxWeight(resultStr) {
+      if (!resultStr) return null;
+      const str = String(resultStr).toLowerCase();
+      if (str.includes(':') && !str.includes('kg') && !str.includes('lb')) return null;
+      const nums = str.match(/\d+(?:[.,]\d+)?/g);
+      if (!nums) return null;
+      const values = nums.map(n => parseFloat(n.replace(',', '.'))).filter(n => !isNaN(n) && n > 0 && n < 600);
+      if (values.length === 0) return null;
+      let maxVal = Math.max(...values);
+      if (str.includes('lb')) maxVal = Math.round(maxVal * 0.453592 * 10) / 10;
+      return maxVal;
+    }
+
+    // Lector de archivos Excel / CSV / HTML-XLS de WodConnect
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      showBanner('info', `Leyendo "${file.name}"...`, 'Analizando filas y preparando importación.');
 
       try {
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        isCloudReady = true;
+        const buffer = await file.arrayBuffer();
+        let rows = [];
 
-        if (!currentVaultKey) {
-          syncDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
-          syncText.textContent = 'Configura tu Clave Sync';
-          document.getElementById('headerVaultBadge').textContent = 'Sin clave';
-          refreshAllUI();
-          // Prompt user to set their personal sync key on first launch
-          setTimeout(() => {
-            document.getElementById('vaultModal').classList.remove('hidden');
-          }, 450);
+        const workbook = XLSX.read(buffer, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+        if (!rows || rows.length === 0) {
+          const text = new TextDecoder('utf-8').decode(buffer);
+          const wbText = XLSX.read(text, { type: 'string' });
+          rows = XLSX.utils.sheet_to_json(wbText.Sheets[wbText.SheetNames[0]], { defval: '' });
+        }
+
+        if (!rows || rows.length === 0) {
+          showBanner('error', 'No se encontraron filas en el archivo', 'El archivo parece estar vacío o tener un formato no estándar. Prueba a abrirlo en Excel y guardarlo como .xlsx o .csv.');
+          e.target.value = '';
           return;
         }
 
-        connectToVault(currentVaultKey);
-      } catch (err) {
-        console.warn('Error iniciando Firebase, usando caché local:', err.message);
-        isCloudReady = false;
-        syncDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
-        syncText.textContent = 'Modo local (sin conexión)';
-        refreshAllUI();
-      }
-    }
+        const parsed = [];
+        rows.forEach((r, idx) => {
+          const getCol = (names) => {
+            const key = Object.keys(r).find(k => names.includes(k.trim().toLowerCase()));
+            return key ? r[key] : '';
+          };
 
-    function connectToVault(rawKey) {
-      const cleanKey = sanitizeVaultKey(rawKey);
-      if (!cleanKey || cleanKey.length < 6) {
-        showToast('La clave debe tener al menos 6 caracteres.', 'error');
-        return;
-      }
+          const name = String(getCol(['workout name', 'workout', 'name', 'movimiento', 'ejercicio'])).trim();
+          const rawDate = getCol(['happened at', 'date', 'fecha']);
+          if (!name && !rawDate) return;
 
-      currentVaultKey = cleanKey;
-      localStorage.setItem(VAULT_STORAGE_KEY, cleanKey);
-      document.getElementById('headerVaultBadge').textContent = cleanKey;
-      document.getElementById('vaultKeyInput').value = cleanKey;
+          const idRaw = String(getCol(['id'])).trim();
+          const dateISO = parseDateValue(rawDate);
+          const result = String(getCol(['result', 'resultado', 'score'])).trim();
+          const type = String(getCol(['workout type', 'type', 'tipo']) || 'Workout').trim();
+          const description = String(getCol(['workout description', 'description', 'descripcion'])).trim();
+          const comment = String(getCol(['comment', 'notes', 'comentarios', 'notas'])).trim();
 
-      const syncDot = document.getElementById('syncDot');
-      const syncText = document.getElementById('syncStatusText').querySelector('span:last-child');
+          const id = idRaw || `${dateISO}_${name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}_${idx}`;
+          const maxWeight = extractMaxWeight(result);
 
-      if (!isCloudReady || !db) {
-        syncDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
-        syncText.textContent = 'Modo offline (caché local)';
-        refreshAllUI();
-        return;
-      }
-
-      syncDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
-      syncText.textContent = 'Sincronizando...';
-
-      if (typeof unsubscribeFirestore === 'function') {
-        unsubscribeFirestore();
-      }
-
-      const colRef = collection(db, 'vaults', cleanKey, 'workouts');
-      unsubscribeFirestore = onSnapshot(
-        colRef,
-        (snapshot) => {
-          const loaded = [];
-          snapshot.forEach((docSnap) => {
-            loaded.push({ ...docSnap.data(), docId: docSnap.id });
+          parsed.push({
+            id,
+            date: dateISO,
+            name: name || 'Entrenamiento sin nombre',
+            type,
+            result,
+            description,
+            comment,
+            maxWeight
           });
-          workouts = loaded;
-          sortWorkoutsInMemory();
-          saveLocalCache(workouts);
+        });
 
-          syncDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-          syncText.textContent = `Nube activa (${workouts.length})`;
-          refreshAllUI();
-        },
-        (error) => {
-          console.error('Error leyendo Firestore:', error);
-          syncDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
-          syncText.textContent = 'Error de permisos / red';
-          showToast('Error al sincronizar con Firestore. Revisa las reglas de seguridad.', 'error');
+        if (parsed.length === 0) {
+          const detectedCols = Object.keys(rows[0]).join(', ');
+          showBanner('error', 'Columnas no reconocidas', `Se leyeron ${rows.length} filas, pero no coinciden con WodConnect. Columnas detectadas: ${detectedCols}`);
+          e.target.value = '';
+          return;
         }
-      );
-    }
 
-    // =========================================================================
-    // 3. WODCONNECT PARSING & WEIGHT EXTRACTION ENGINE
-    // =========================================================================
+        const map = new Map(workouts.map(w => [w.id, w]));
+        parsed.forEach(w => map.set(w.id, w));
+        workouts = Array.from(map.values());
+        localStorage.setItem('wod_local_cache', JSON.stringify(workouts));
+        refreshUI();
 
-    /**
-     * Parses WodConnect dates (DD/MM/YYYY, YYYY-MM-DD, or Excel serial numbers)
-     * Returns { iso: 'YYYY-MM-DD', display: 'DD/MM/YYYY', timestamp: number }
-     */
-    function parseWodConnectDate(rawDate) {
-      if (rawDate === null || rawDate === undefined || rawDate === '') {
-        const now = new Date();
-        return formatDateObj(now);
-      }
-
-      // Handle Excel numeric date serial (e.g., 46350)
-      if (typeof rawDate === 'number') {
-        const utcDays = Math.floor(rawDate - 25569);
-        const dateObj = new Date(utcDays * 86400 * 1000);
-        return formatDateObj(dateObj);
-      }
-
-      const str = String(rawDate).trim();
-
-      // Match DD/MM/YYYY or D/M/YYYY or DD-MM-YYYY
-      const dmyMatch = str.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
-      if (dmyMatch) {
-        const day = parseInt(dmyMatch[1], 10);
-        const month = parseInt(dmyMatch[2], 10) - 1;
-        let year = parseInt(dmyMatch[3], 10);
-        if (year < 100) year += 2000;
-        const d = new Date(Date.UTC(year, month, day));
-        if (!isNaN(d.getTime())) return formatDateObj(d);
-      }
-
-      // Match YYYY-MM-DD
-      const ymdMatch = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
-      if (ymdMatch) {
-        const year = parseInt(ymdMatch[1], 10);
-        const month = parseInt(ymdMatch[2], 10) - 1;
-        const day = parseInt(ymdMatch[3], 10);
-        const d = new Date(Date.UTC(year, month, day));
-        if (!isNaN(d.getTime())) return formatDateObj(d);
-      }
-
-      const fallback = new Date(str);
-      if (!isNaN(fallback.getTime())) return formatDateObj(fallback);
-
-      return formatDateObj(new Date());
-    }
-
-    function formatDateObj(dateObj) {
-      const y = dateObj.getUTCFullYear();
-      const m = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getUTCDate()).padStart(2, '0');
-      return {
-        iso: `${y}-${m}-${d}`,
-        display: `${d}/${m}/${y}`,
-        timestamp: Date.UTC(y, dateObj.getUTCMonth(), dateObj.getUTCDate())
-      };
-    }
-
-    /**
-     * Smart Weight & Reps Extractor for WodConnect results
-     * Examples:
-     *  - "47.5, 47.5, 47.5, 47.5 kg" -> maxWeight: 47.5, sets: [47.5, 47.5, 47.5, 47.5]
-     *  - "60, 65, 70 kg" -> maxWeight: 70
-     *  - "100 lbs" -> converted to kg (45.4 kg)
-     *  - "12:45" (time) -> maxWeight: null
-     */
-    function analyzeWorkoutMetrics(resultStr, descriptionStr, workoutType) {
-      const res = String(resultStr || '').trim();
-      const desc = String(descriptionStr || '').trim();
-
-      if (!res) return { maxWeight: null, sets: [], repsPerSet: null, estimated1RM: null };
-
-      // Ignore pure time results like "12:45" or "08:30" unless weight is explicitly mentioned
-      const isPureTime = /^\d{1,2}:\d{2}(:\d{2})?$/.test(res);
-      if (isPureTime) {
-        return { maxWeight: null, sets: [], repsPerSet: null, estimated1RM: null };
-      }
-
-      // Check if unit is lbs
-      const isLbs = /\b(lb|lbs|libras)\b/i.test(res);
-      const hasKgOrCommaList = /\b(kg|kgs|kilos)\b/i.test(res) || /^[\d.,\s]+$/.test(res);
-
-      // If it looks like rounds + reps (e.g., "5 rounds + 12 reps"), don't treat as barbell weight
-      if (/\b(rounds?|rondas?|reps?|cal|cals|m|km)\b/i.test(res) && !/\b(kg|lbs?)\b/i.test(res)) {
-        return { maxWeight: null, sets: [], repsPerSet: null, estimated1RM: null };
-      }
-
-      if (!isLbs && !hasKgOrCommaList) {
-        return { maxWeight: null, sets: [], repsPerSet: null, estimated1RM: null };
-      }
-
-      // Extract all numeric values (supporting decimal dots and decimal commas if separated by spaces/semicolons)
-      // In WodConnect, sets are separated by ", " and decimals use "." e.g. "47.5, 47.5, 47.5, 47.5 kg"
-      const numberMatches = res.match(/\d+(?:[.,]\d+)?/g);
-      if (!numberMatches || numberMatches.length === 0) {
-        return { maxWeight: null, sets: [], repsPerSet: null, estimated1RM: null };
-      }
-
-      const parsedNumbers = numberMatches
-        .map((n) => parseFloat(n.replace(',', '.')))
-        .filter((n) => !isNaN(n) && n > 0 && n < 600); // Sanity bound for human lifts
-
-      if (parsedNumbers.length === 0) {
-        return { maxWeight: null, sets: [], repsPerSet: null, estimated1RM: null };
-      }
-
-      const sets = isLbs
-        ? parsedNumbers.map((w) => Math.round(w * 0.453592 * 10) / 10)
-        : parsedNumbers;
-
-      const maxWeight = Math.max(...sets);
-
-      // Detect rep scheme from description (e.g. "6-6-6-6", "5x5", "3RM", "1RM", "3-3-3")
-      let repsPerSet = null;
-      const rmMatch = desc.match(/\b(\d+)\s*RM\b/i);
-      const dashSchemeMatch = desc.match(/\b(\d+)(?:-\d+){1,6}\b/);
-      const crossSchemeMatch = desc.match(/\b\d+\s*[xX×]\s*(\d+)\b/);
-
-      if (rmMatch) {
-        repsPerSet = parseInt(rmMatch[1], 10);
-      } else if (dashSchemeMatch) {
-        // Take the reps of the heaviest/last set in schemes like "5-5-3-3-1-1" -> 1, or "6-6-6-6" -> 6
-        const parts = dashSchemeMatch[0].split('-').map((x) => parseInt(x, 10));
-        repsPerSet = parts[parts.length - 1];
-      } else if (crossSchemeMatch) {
-        repsPerSet = parseInt(crossSchemeMatch[1], 10);
-      }
-
-      // Calculate Estimated 1RM using Epley formula: w * (1 + reps / 30)
-      let estimated1RM = maxWeight;
-      if (repsPerSet && repsPerSet > 1 && repsPerSet <= 15) {
-        estimated1RM = Math.round(maxWeight * (1 + repsPerSet / 30) * 10) / 10;
-      }
-
-      return {
-        maxWeight,
-        sets,
-        repsPerSet,
-        estimated1RM
-      };
-    }
-
-    /**
-     * Normalizes movement names slightly so "push press" and "Push press" group together cleanly
-     */
-    function normalizeWorkoutName(name) {
-      const trimmed = String(name || 'Entrenamiento sin nombre').trim();
-      if (!trimmed) return 'Entrenamiento sin nombre';
-      return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
-    }
-
-    function sortWorkoutsInMemory() {
-      workouts.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-    }
-
-    // =========================================================================
-    // 5. PERSISTENCE HELPERS (FIRESTORE + LOCAL CACHE)
-    // =========================================================================
-    function ensureVaultBeforeSave() {
-      if (!currentVaultKey) {
-        document.getElementById('vaultModal').classList.remove('hidden');
-        showToast('Introduce primero tu Clave de Sincronización para guardar en la nube.', 'info');
-        return false;
-      }
-      return true;
-    }
-
-    async function persistMultipleWorkouts(entries) {
-      if (!ensureVaultBeforeSave()) return;
-
-      if (isCloudReady && db && currentVaultKey) {
-        // Firestore batches support up to 500 writes per batch
-        const chunkSize = 400;
-        for (let i = 0; i < entries.length; i += chunkSize) {
-          const chunk = entries.slice(i, i + chunkSize);
-          const batch = writeBatch(db);
-          chunk.forEach((item) => {
-            const ref = doc(db, 'vaults', currentVaultKey, 'workouts', item.docId);
-            batch.set(ref, item);
-          });
-          await batch.commit();
-        }
-      } else {
-        workouts = [...entries, ...workouts];
-        sortWorkoutsInMemory();
-        saveLocalCache(workouts);
-        refreshAllUI();
-      }
-    }
-
-    async function saveSingleWorkout(entry) {
-      if (!ensureVaultBeforeSave()) return;
-
-      if (isCloudReady && db && currentVaultKey) {
-        const ref = doc(db, 'vaults', currentVaultKey, 'workouts', entry.docId);
-        await setDoc(ref, entry);
-      } else {
-        const idx = workouts.findIndex((w) => w.docId === entry.docId);
-        if (idx >= 0) {
-          workouts[idx] = entry;
+        if (!syncKey || syncKey.length < 6) {
+          showBanner('success', `¡${parsed.length} entrenamientos cargados en pantalla!`, 'Configura ahora tu Clave Sync arriba a la derecha para subirlos a tu nube de Firebase y verlos en el móvil.');
+          openSyncModal();
         } else {
-          workouts.unshift(entry);
-        }
-        sortWorkoutsInMemory();
-        saveLocalCache(workouts);
-        refreshAllUI();
-      }
-    }
-
-    async function removeWorkoutById(docId) {
-      if (isCloudReady && db && currentVaultKey) {
-        const ref = doc(db, 'vaults', currentVaultKey, 'workouts', docId);
-        await deleteDoc(ref);
-      } else {
-        workouts = workouts.filter((w) => w.docId !== docId);
-        saveLocalCache(workouts);
-        refreshAllUI();
-      }
-    }
-
-    async function clearAllWorkouts() {
-      if (isCloudReady && db && currentVaultKey) {
-        const chunkSize = 400;
-        const allIds = workouts.map((w) => w.docId);
-        for (let i = 0; i < allIds.length; i += chunkSize) {
-          const chunk = allIds.slice(i, i + chunkSize);
-          const batch = writeBatch(db);
-          chunk.forEach((id) => {
-            const ref = doc(db, 'vaults', currentVaultKey, 'workouts', id);
-            batch.delete(ref);
-          });
-          await batch.commit();
-        }
-      } else {
-        workouts = [];
-        saveLocalCache(workouts);
-        refreshAllUI();
-      }
-    }
-
-    // =========================================================================
-    // 6. STRENGTH DASHBOARD, CHART & PERCENTAGE TABLE
-    // =========================================================================
-    function getStrengthMovements() {
-      const map = new Map();
-      workouts.forEach((w) => {
-        // Include workouts that either have a numeric maxWeight or are marked as Strength/Weightlifting
-        if (w.maxWeight !== null && w.maxWeight > 0) {
-          const key = w.name;
-          if (!map.has(key)) {
-            map.set(key, { name: key, count: 0, pr: 0, latestTimestamp: 0 });
+          showBanner('info', `Subiendo ${parsed.length} entrenamientos a Firebase...`, 'Guardando en la nube por lotes...');
+          for (let i = 0; i < parsed.length; i += 400) {
+            const batch = writeBatch(db);
+            const chunk = parsed.slice(i, i + 400);
+            chunk.forEach(item => {
+              const docRef = doc(db, 'vaults', syncKey, 'workouts', String(item.id));
+              batch.set(docRef, item, { merge: true });
+            });
+            await batch.commit();
           }
-          const stat = map.get(key);
-          stat.count += 1;
-          if (w.maxWeight > stat.pr) stat.pr = w.maxWeight;
-          if (w.timestamp > stat.latestTimestamp) stat.latestTimestamp = w.timestamp;
+          showBanner('success', `¡Importación completada (${parsed.length} registros)!`, 'Todos tus entrenamientos ya están guardados y sincronizados en Firebase.');
+        }
+      } catch (err) {
+        console.error('Error importando:', err);
+        showBanner('error', 'Error al procesar el archivo', err.message || 'Ocurrió un fallo inesperado leyendo el Excel.');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    // Añadir entrenamiento manual con normalización automática de mayúsculas/nombre existente
+    window.handleAddWorkout = async (e) => {
+      e.preventDefault();
+      const date = document.getElementById('newDate').value;
+      const type = document.getElementById('newType').value;
+      let name = document.getElementById('newName').value.trim();
+      const result = document.getElementById('newResult').value.trim();
+      const description = document.getElementById('newDesc').value.trim();
+      const comment = document.getElementById('newComment').value.trim();
+
+      // Si existe en el pool (historial o estándar) con distinta capitalización, unificar automáticamente
+      const pool = getAutocompletePool();
+      const canonical = pool.find(item => item.name.toLowerCase() === name.toLowerCase());
+      if (canonical) {
+        name = canonical.name;
+      }
+
+      const item = {
+        id: `manual_${Date.now()}`,
+        date,
+        type,
+        name,
+        result,
+        description,
+        comment,
+        maxWeight: extractMaxWeight(result)
+      };
+
+      workouts.push(item);
+      localStorage.setItem('wod_local_cache', JSON.stringify(workouts));
+      refreshUI();
+      e.target.reset();
+      document.getElementById('newDate').valueAsDate = new Date();
+      document.getElementById('matchBadge').classList.add('hidden');
+
+      if (syncKey && syncKey.length >= 6) {
+        try {
+          await setDoc(doc(db, 'vaults', syncKey, 'workouts', item.id), item);
+          showBanner('success', 'Entrenamiento guardado en la nube', `${name} (${result}) añadido correctamente.`);
+        } catch (err) {
+          showBanner('error', 'Guardado solo localmente', `No se pudo subir a Firebase: ${err.message}`);
+        }
+      } else {
+        showBanner('success', 'Entrenamiento guardado en este navegador', 'Configura tu Clave Sync para sincronizarlo con el móvil.');
+      }
+      switchTab('strength');
+    };
+
+    // Exportar backup JSON
+    window.exportData = () => {
+      const blob = new Blob([JSON.stringify(workouts, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `wodconnect_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    // UI Rendering
+    window.switchTab = (tab) => {
+      ['strength', 'history', 'add'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white transition';
+        } else {
+          btn.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition';
+        }
+      });
+    };
+
+    function refreshUI() {
+      workouts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      document.getElementById('totalCount').textContent = workouts.length;
+      populateMovementSelector();
+      renderStrengthChart();
+      renderHistory();
+    }
+
+    function populateMovementSelector() {
+      const select = document.getElementById('movementSelect');
+      const currentVal = select.value;
+
+      const counts = {};
+      workouts.forEach(w => {
+        if (w.maxWeight && w.maxWeight > 0) {
+          counts[w.name] = (counts[w.name] || 0) + 1;
         }
       });
 
-      return Array.from(map.values()).sort((a, b) => b.count - a.count || b.latestTimestamp - a.latestTimestamp);
-    }
-
-    function renderStrengthDashboard() {
-      const movements = getStrengthMovements();
-      const selectEl = document.getElementById('movementSelect');
-      const pillsEl = document.getElementById('movementPills');
-
-      if (movements.length === 0) {
-        selectEl.innerHTML = '<option value="">Sin datos de fuerza aún</option>';
-        pillsEl.innerHTML = '<span class="text-xs text-slate-500">Sube tu Excel o añade un levantamiento con peso (kg) para ver tu evolución.</span>';
-        resetStrengthKPIs();
-        renderStrengthChart([]);
-        renderPercentagesTable(0);
+      const sortedNames = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+      if (sortedNames.length === 0) {
+        select.innerHTML = '<option value="">No hay levantamientos con peso registrados aún</option>';
         return;
       }
 
-      if (!selectedMovement || !movements.some((m) => m.name === selectedMovement)) {
-        selectedMovement = movements[0].name;
-      }
-
-      // Populate Select Dropdown
-      selectEl.innerHTML = movements
-        .map((m) => `<option value="${escapeHtml(m.name)}" ${m.name === selectedMovement ? 'selected' : ''}>${escapeHtml(m.name)} (${m.count}) — PR ${m.pr} kg</option>`)
+      select.innerHTML = sortedNames
+        .map(name => `<option value="${name.replace(/"/g, '&quot;')}">${name} (${counts[name]} sesiones)</option>`)
         .join('');
 
-      // Populate Top 8 Frequent Pills
-      pillsEl.innerHTML = movements
-        .slice(0, 8)
-        .map((m) => {
-          const active = m.name === selectedMovement;
-          return `
-            <button onclick="selectStrengthMovement('${escapeJs(m.name)}')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
-              active
-                ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
-                : 'bg-slate-900 text-slate-300 border-slate-700/80 hover:border-slate-500'
-            }">
-              ${escapeHtml(m.name)} <span class="opacity-75 ml-1">${m.pr}kg</span>
-            </button>
-          `;
-        })
-        .join('');
-
-      // Filter sessions for selected movement sorted chronologically (oldest -> newest)
-      const sessions = workouts
-        .filter((w) => w.name === selectedMovement && w.maxWeight !== null && w.maxWeight > 0)
-        .sort((a, b) => a.timestamp - b.timestamp);
-
-      // Compute KPIs
-      let prEntry = sessions[0];
-      let best1RmEntry = sessions[0];
-      sessions.forEach((s) => {
-        if (s.maxWeight >= prEntry.maxWeight) prEntry = s;
-        const e1 = s.estimated1RM || s.maxWeight;
-        const bestE1 = best1RmEntry.estimated1RM || best1RmEntry.maxWeight;
-        if (e1 >= bestE1) best1RmEntry = s;
-      });
-
-      const latestEntry = sessions[sessions.length - 1];
-      const firstEntry = sessions[0];
-      const diff = Math.round((latestEntry.maxWeight - firstEntry.maxWeight) * 10) / 10;
-
-      document.getElementById('kpiPrWeight').textContent = prEntry.maxWeight;
-      document.getElementById('kpiPrDate').textContent = `${prEntry.dateDisplay}${prEntry.repsPerSet ? ` (${prEntry.repsPerSet}RM)` : ''}`;
-
-      document.getElementById('kpiLastWeight').textContent = latestEntry.maxWeight;
-      document.getElementById('kpiLastDate').textContent = latestEntry.dateDisplay;
-
-      const best1RmVal = best1RmEntry.estimated1RM || best1RmEntry.maxWeight;
-      document.getElementById('kpiEst1Rm').textContent = best1RmVal;
-      document.getElementById('kpiEst1RmNote').textContent =
-        best1RmVal > prEntry.maxWeight ? `Basado en ${best1RmEntry.maxWeight}kg x ${best1RmEntry.repsPerSet} reps` : 'Igual a tu PR directo';
-
-      document.getElementById('kpiTotalSessions').textContent = sessions.length;
-      const badge = document.getElementById('kpiProgressBadge');
-      if (sessions.length > 1) {
-        badge.textContent = diff >= 0 ? `+${diff} kg` : `${diff} kg`;
-        badge.className = `text-xs font-bold px-2 py-0.5 rounded-full ${
-          diff >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
-        }`;
-      } else {
-        badge.textContent = '1ª sesión';
-        badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
+      if (currentVal && sortedNames.includes(currentVal)) {
+        select.value = currentVal;
       }
-
-      // Update detail box with latest session by default
-      updateSelectedPointDetail(latestEntry);
-
-      // Update Chart & Percentages Table
-      renderStrengthChart(sessions);
-      const baseWeightInput = document.getElementById('calcBaseWeight');
-      baseWeightInput.value = prEntry.maxWeight;
-      renderPercentagesTable(prEntry.maxWeight);
     }
 
-    function resetStrengthKPIs() {
-      ['kpiPrWeight', 'kpiLastWeight', 'kpiEst1Rm'].forEach((id) => (document.getElementById(id).textContent = '—'));
-      document.getElementById('kpiPrDate').textContent = 'Sin datos';
-      document.getElementById('kpiLastDate').textContent = '—';
-      document.getElementById('kpiTotalSessions').textContent = '0';
-      document.getElementById('kpiProgressBadge').textContent = '—';
-    }
-
-    function updateSelectedPointDetail(session) {
-      if (!session) return;
-      document.getElementById('detailDate').textContent = `${session.name} · ${session.dateDisplay}`;
-      document.getElementById('detailSets').textContent = session.result || `${session.maxWeight} kg`;
-      document.getElementById('detailComment').textContent = session.comment
-        ? `“${session.comment}”`
-        : session.description
-        ? session.description.replace(/\n/g, ' · ')
-        : 'Sin notas adicionales en esta sesión.';
-    }
-
-    function renderStrengthChart(sessions) {
+    window.renderStrengthChart = () => {
+      const movement = document.getElementById('movementSelect').value;
       const ctx = document.getElementById('strengthChart').getContext('2d');
-      const noDataEl = document.getElementById('noChartDataMsg');
 
-      if (strengthChartInstance) {
-        strengthChartInstance.destroy();
-        strengthChartInstance = null;
-      }
+      const entries = workouts
+        .filter(w => w.name === movement && w.maxWeight > 0)
+        .sort((a, b) => a.date.localeCompare(b.date));
 
-      if (!sessions || sessions.length === 0) {
-        noDataEl.classList.remove('hidden');
+      if (entries.length === 0) {
+        document.getElementById('prValue').textContent = '--';
+        document.getElementById('prDate').textContent = '';
+        if (chartInstance) chartInstance.destroy();
         return;
       }
-      noDataEl.classList.add('hidden');
 
-      const labels = sessions.map((s) => s.dateDisplay);
-      const dataPoints = sessions.map((s) => (chartMetric === 'e1rm' ? s.estimated1RM || s.maxWeight : s.maxWeight));
+      const prEntry = entries.reduce((best, cur) => (cur.maxWeight > best.maxWeight ? cur : best), entries[0]);
+      document.getElementById('prValue').textContent = `${prEntry.maxWeight} kg`;
+      document.getElementById('prDate').textContent = `(${prEntry.date})`;
 
-      const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-      gradient.addColorStop(0, 'rgba(249, 115, 22, 0.35)');
-      gradient.addColorStop(1, 'rgba(249, 115, 22, 0.0)');
+      const pcts = [95, 90, 85, 80, 75, 70, 65, 60, 50];
+      document.getElementById('percentagesGrid').innerHTML = pcts.map(p => {
+        const kg = Math.round((prEntry.maxWeight * (p / 100)) * 2) / 2;
+        return `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2">
+            <div class="text-[11px] text-slate-400 font-medium">${p}%</div>
+            <div class="text-sm font-bold text-emerald-400 mt-0.5">${kg} kg</div>
+          </div>
+        `;
+      }).join('');
 
-      strengthChartInstance = new Chart(ctx, {
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
         type: 'line',
         data: {
-          labels,
-          datasets: [
-            {
-              label: chartMetric === 'e1rm' ? '1RM Estimado (kg)' : 'Peso Máximo (kg)',
-              data: dataPoints,
-              borderColor: '#f97316',
-              backgroundColor: gradient,
-              borderWidth: 3,
-              pointBackgroundColor: '#0f172a',
-              pointBorderColor: '#f97316',
-              pointBorderWidth: 2.5,
-              pointRadius: 5,
-              pointHoverRadius: 7,
-              fill: true,
-              tension: 0.25
-            }
-          ]
+          labels: entries.map(e => e.date),
+          datasets: [{
+            label: `${movement} (kg)`,
+            data: entries.map(e => e.maxWeight),
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.15)',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointBackgroundColor: '#10b981',
+            fill: true,
+            tension: 0.25
+          }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          interaction: {
-            mode: 'index',
-            intersect: false
-          },
-          onClick: (event, elements) => {
-            if (elements && elements.length > 0) {
-              const idx = elements[0].index;
-              updateSelectedPointDetail(sessions[idx]);
-            }
-          },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: '#0f172a',
-              titleColor: '#f8fafc',
-              bodyColor: '#cbd5e1',
-              borderColor: '#334155',
-              borderWidth: 1,
-              padding: 12,
-              displayColors: false,
-              callbacks: {
-                title: (items) => {
-                  const s = sessions[items[0].dataIndex];
-                  return `${s.dateDisplay} — ${s.maxWeight} kg`;
-                },
-                label: (item) => {
-                  const s = sessions[item.dataIndex];
-                  const lines = [`Series: ${s.result}`];
-                  if (s.estimated1RM && s.estimated1RM > s.maxWeight) {
-                    lines.push(`1RM Est.: ${s.estimated1RM} kg`);
-                  }
-                  if (s.comment) {
-                    lines.push(`Nota: ${s.comment}`);
-                  }
-                  return lines;
-                }
-              }
-            }
-          },
+          plugins: { legend: { display: false } },
           scales: {
-            x: {
-              grid: { color: 'rgba(51, 65, 85, 0.35)' },
-              ticks: { color: '#94a3b8', font: { size: 11 }, maxRotation: 45 }
-            },
-            y: {
-              grid: { color: 'rgba(51, 65, 85, 0.35)' },
-              ticks: {
-                color: '#94a3b8',
-                font: { size: 11 },
-                callback: (val) => `${val} kg`
-              }
-            }
+            x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: '#1e293b' } },
+            y: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: '#1e293b' } }
           }
         }
       });
-    }
-
-    function renderPercentagesTable(baseWeight) {
-      const grid = document.getElementById('percentagesGrid');
-      const step = parseFloat(document.getElementById('plateRoundSelect').value) || 2.5;
-      const pcts = [95, 90, 85, 80, 75, 70, 65, 60, 55, 50];
-
-      if (!baseWeight || baseWeight <= 0) {
-        grid.innerHTML = pcts
-          .map(
-            (p) => `
-          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/70 border border-slate-800/80">
-            <span class="text-xs font-bold text-slate-400">${p}%</span>
-            <span class="text-sm font-bold text-slate-600">— kg</span>
-          </div>`
-          )
-          .join('');
-        return;
-      }
-
-      grid.innerHTML = pcts
-        .map((p) => {
-          const raw = (baseWeight * p) / 100;
-          const rounded = Math.round(raw / step) * step;
-          const isHeavy = p >= 85;
-          return `
-            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900 border ${
-              isHeavy ? 'border-orange-500/25' : 'border-slate-800'
-            }">
-              <span class="text-xs font-bold ${isHeavy ? 'text-orange-400' : 'text-slate-400'}">${p}%</span>
-              <span class="text-sm font-extrabold text-white">${Number(rounded.toFixed(1))} <span class="text-[11px] font-normal text-slate-400">kg</span></span>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    window.selectStrengthMovement = function (name) {
-      selectedMovement = name;
-      renderStrengthDashboard();
     };
 
-    // =========================================================================
-    // 7. ADD / EDIT WORKOUT FORM LOGIC
-    // =========================================================================
-    function setDefaultFormDate() {
-      const today = new Date();
-      const yyyy = today.getFullYear();
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const dd = String(today.getDate()).padStart(2, '0');
-      document.getElementById('inputDate').value = `${yyyy}-${mm}-${dd}`;
-    }
+    window.renderHistory = () => {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const typeF = document.getElementById('typeFilter').value;
 
-    function updateAutocompleteList() {
-      const datalist = document.getElementById('workoutNamesList');
-      const uniqueNames = Array.from(new Set(workouts.map((w) => w.name))).sort();
-      datalist.innerHTML = uniqueNames.map((n) => `<option value="${escapeHtml(n)}">`).join('');
-    }
-
-    document.getElementById('workoutForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const editId = document.getElementById('editWorkoutId').value;
-      const dateStr = document.getElementById('inputDate').value;
-      const type = document.getElementById('inputType').value;
-      const name = normalizeWorkoutName(document.getElementById('inputName').value);
-      const result = document.getElementById('inputResult').value.trim();
-      const description = document.getElementById('inputDescription').value.trim();
-      const comment = document.getElementById('inputComment').value.trim();
-
-      const parsedDate = parseWodConnectDate(dateStr);
-      const metrics = analyzeWorkoutMetrics(result, description, type);
-      const docId = editId || `manual_${Date.now()}`;
-
-      const entry = {
-        docId,
-        wodId: docId,
-        dateIso: parsedDate.iso,
-        dateDisplay: parsedDate.display,
-        timestamp: parsedDate.timestamp,
-        name,
-        description,
-        type,
-        resultType: metrics.maxWeight ? 'Weight' : 'Score',
-        result,
-        comment,
-        maxWeight: metrics.maxWeight,
-        sets: metrics.sets,
-        repsPerSet: metrics.repsPerSet,
-        estimated1RM: metrics.estimated1RM
-      };
-
-      await saveSingleWorkout(entry);
-      resetWorkoutForm();
-      showToast(editId ? 'Entrenamiento actualizado' : '¡Entrenamiento guardado!', 'success');
-
-      if (metrics.maxWeight) {
-        selectedMovement = name;
-        switchTab('strength');
-      } else {
-        switchTab('history');
-      }
-    });
-
-    function resetWorkoutForm() {
-      document.getElementById('editWorkoutId').value = '';
-      document.getElementById('formTitle').textContent = 'Registrar Nuevo Entrenamiento';
-      document.getElementById('saveBtnLabel').textContent = 'Guardar Entrenamiento';
-      document.getElementById('cancelEditBtn').classList.add('hidden');
-      document.getElementById('inputName').value = '';
-      document.getElementById('inputResult').value = '';
-      document.getElementById('inputDescription').value = '';
-      document.getElementById('inputComment').value = '';
-      setDefaultFormDate();
-    }
-
-    document.getElementById('cancelEditBtn').addEventListener('click', () => {
-      resetWorkoutForm();
-      switchTab('history');
-    });
-
-    window.editWorkout = function (docId) {
-      const item = workouts.find((w) => w.docId === docId);
-      if (!item) return;
-
-      document.getElementById('editWorkoutId').value = item.docId;
-      document.getElementById('inputDate').value = item.dateIso;
-      document.getElementById('inputType').value = item.type || 'Other';
-      document.getElementById('inputName').value = item.name;
-      document.getElementById('inputResult').value = item.result;
-      document.getElementById('inputDescription').value = item.description || '';
-      document.getElementById('inputComment').value = item.comment || '';
-
-      document.getElementById('formTitle').textContent = 'Editar Entrenamiento';
-      document.getElementById('saveBtnLabel').textContent = 'Actualizar Cambios';
-      document.getElementById('cancelEditBtn').classList.remove('hidden');
-
-      switchTab('add');
-    };
-
-    window.confirmDeleteWorkout = function (docId) {
-      const item = workouts.find((w) => w.docId === docId);
-      if (!item) return;
-      openConfirmDialog(
-        'Eliminar entrenamiento',
-        `¿Seguro que quieres borrar "${item.name}" del ${item.dateDisplay}?`,
-        async () => {
-          await removeWorkoutById(docId);
-          showToast('Entrenamiento eliminado', 'info');
-        }
-      );
-    };
-
-    // =========================================================================
-    // 8. HISTORY & SEARCHABLE WOD LOG
-    // =========================================================================
-    function renderHistoryLog() {
-      const query = document.getElementById('historySearchInput').value.trim().toLowerCase();
-      const chipsContainer = document.getElementById('typeFilterChips');
-      const listContainer = document.getElementById('historyListContainer');
-      const countLabel = document.getElementById('historyCountLabel');
-      const loadMoreWrapper = document.getElementById('loadMoreWrapper');
-
-      // Build Type Filter Chips dynamically from existing workout types
-      const types = ['ALL', ...Array.from(new Set(workouts.map((w) => w.type || 'Other')))];
-      chipsContainer.innerHTML = types
-        .map((t) => {
-          const active = historyTypeFilter === t;
-          const label = t === 'ALL' ? 'Todos' : t;
-          return `
-            <button onclick="setHistoryTypeFilter('${escapeJs(t)}')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
-              active
-                ? 'bg-orange-500 text-white border-orange-500'
-                : 'bg-slate-900 text-slate-300 border-slate-700/80 hover:border-slate-500'
-            }">
-              ${escapeHtml(label)}
-            </button>
-          `;
-        })
-        .join('');
-
-      // Filter workouts
-      const filtered = workouts.filter((w) => {
-        if (historyTypeFilter !== 'ALL' && (w.type || 'Other') !== historyTypeFilter) return false;
-        if (!query) return true;
-        const haystack = `${w.name} ${w.description} ${w.comment} ${w.result} ${w.dateDisplay}`.toLowerCase();
-        return haystack.includes(query);
+      const filtered = workouts.filter(w => {
+        if (typeF !== 'ALL' && (w.type || '').toLowerCase() !== typeF.toLowerCase()) return false;
+        if (!q) return true;
+        return (
+          (w.name || '').toLowerCase().includes(q) ||
+          (w.description || '').toLowerCase().includes(q) ||
+          (w.comment || '').toLowerCase().includes(q) ||
+          (w.result || '').toLowerCase().includes(q)
+        );
       });
 
-      countLabel.textContent = filtered.length;
-
+      const container = document.getElementById('historyList');
       if (filtered.length === 0) {
-        listContainer.innerHTML = `
-          <div class="bg-slate-850 border border-slate-800 rounded-2xl p-8 text-center">
-            <p class="text-sm font-bold text-slate-300">No se encontraron entrenamientos</p>
-            <p class="text-xs text-slate-500 mt-1">Prueba con otro término de búsqueda o cambia el filtro de tipo.</p>
+        container.innerHTML = '<div class="text-center py-8 text-sm text-slate-500">No hay entrenamientos que coincidan con tu búsqueda.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.slice(0, 100).map(w => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-mono text-slate-400">${w.date}</span>
+              <span class="ml-2 px-2 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300 border border-slate-700">${w.type || 'WOD'}</span>
+              <h3 class="font-bold text-sm sm:text-base text-white mt-0.5">${w.name}</h3>
+            </div>
+            <div class="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold text-xs sm:text-sm">
+              ${w.result || 'Completado'}
+            </div>
           </div>
-        `;
-        loadMoreWrapper.classList.add('hidden');
-        return;
-      }
-
-      const visibleItems = filtered.slice(0, historyVisibleLimit);
-      loadMoreWrapper.classList.toggle('hidden', filtered.length <= historyVisibleLimit);
-
-      listContainer.innerHTML = visibleItems
-        .map((w) => {
-          const badgeColor = getTypeBadgeClasses(w.type);
-          return `
-            <article class="bg-slate-850 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 sm:p-5 transition-all shadow-sm">
-              <div class="flex items-start justify-between gap-3">
-                <div class="space-y-1 min-w-0">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-xs font-semibold text-slate-400">${escapeHtml(w.dateDisplay)}</span>
-                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${badgeColor}">
-                      ${escapeHtml(w.type || 'Other')}
-                    </span>
-                    ${
-                      w.maxWeight
-                        ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-orange-500/15 text-orange-400 border border-orange-500/25">Máx: ${w.maxWeight} kg</span>`
-                        : ''
-                    }
-                  </div>
-                  <h3 class="text-base sm:text-lg font-extrabold text-white truncate">${escapeHtml(w.name)}</h3>
-                </div>
-
-                <!-- Edit / Delete Actions -->
-                <div class="flex items-center gap-1 shrink-0">
-                  <button onclick="editWorkout('${escapeJs(w.docId)}')" title="Editar" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                  </button>
-                  <button onclick="confirmDeleteWorkout('${escapeJs(w.docId)}')" title="Eliminar" class="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Highlighted Result -->
-              ${
-                w.result
-                  ? `<div class="mt-3 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
-                      <span class="text-xs font-semibold text-slate-400">Resultado:</span>
-                      <span class="text-sm font-extrabold text-emerald-400 font-mono text-right">${escapeHtml(w.result)}</span>
-                    </div>`
-                  : ''
-              }
-
-              <!-- Description (Pre-line preserved) -->
-              ${
-                w.description
-                  ? `<p class="mt-3 text-xs sm:text-sm text-slate-300 whitespace-pre-line leading-relaxed bg-slate-900/40 p-3 rounded-xl border border-slate-800/60">${escapeHtml(
-                      w.description
-                    )}</p>`
-                  : ''
-              }
-
-              <!-- Comment / Notes -->
-              ${
-                w.comment
-                  ? `<div class="mt-2.5 flex items-start gap-2 text-xs text-amber-300/90">
-                      <span class="font-bold shrink-0">Nota:</span>
-                      <span class="italic">“${escapeHtml(w.comment)}”</span>
-                    </div>`
-                  : ''
-              }
-            </article>
-          `;
-        })
-        .join('');
-    }
-
-    function getTypeBadgeClasses(type) {
-      const t = String(type || '').toLowerCase();
-      if (t.includes('strength') || t.includes('weight')) return 'bg-orange-500/15 text-orange-400 border-orange-500/30';
-      if (t.includes('metcon') || t.includes('wod')) return 'bg-sky-500/15 text-sky-400 border-sky-500/30';
-      if (t.includes('gym')) return 'bg-purple-500/15 text-purple-400 border-purple-500/30';
-      return 'bg-slate-800 text-slate-300 border-slate-700';
-    }
-
-    window.setHistoryTypeFilter = function (type) {
-      historyTypeFilter = type;
-      historyVisibleLimit = 25;
-      renderHistoryLog();
+          ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
+          ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
+        </div>
+      `).join('');
     };
 
-    document.getElementById('historySearchInput').addEventListener('input', () => {
-      historyVisibleLimit = 25;
-      renderHistoryLog();
-    });
-
-    document.getElementById('loadMoreHistoryBtn').addEventListener('click', () => {
-      historyVisibleLimit += 25;
-      renderHistoryLog();
-    });
-
-    // =========================================================================
-    // 9. EXPORT TO EXCEL / CSV & SAMPLE DATA GENERATOR
-    // =========================================================================
-    function exportWorkoutsFile(format) {
-      if (workouts.length === 0) {
-        showToast('No hay entrenamientos para exportar.', 'info');
-        return;
-      }
-
-      const rows = workouts.map((w) => ({
-        Id: w.wodId || w.docId,
-        'Happened at': w.dateDisplay,
-        'Workout name': w.name,
-        'Workout description': w.description,
-        'Workout type': w.type,
-        'Result type': w.resultType || '-',
-        Result: w.result,
-        Comment: w.comment
-      }));
-
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Workouts');
-
-      const dateStamp = new Date().toISOString().slice(0, 10);
-      if (format === 'json') {
-        const blob = new Blob([JSON.stringify(workouts, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `WodTrack_Backup_${dateStamp}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-      } else if (format === 'csv') {
-        XLSX.writeFile(wb, `WodTrack_Backup_${dateStamp}.csv`, { bookType: 'csv' });
-      } else {
-        XLSX.writeFile(wb, `WodTrack_Backup_${dateStamp}.xlsx`);
-      }
-      showToast('Archivo descargado correctamente.', 'success');
-    }
-
-    document.getElementById('exportXlsxBtn').addEventListener('click', () => exportWorkoutsFile('xlsx'));
-    document.getElementById('exportCsvBtn').addEventListener('click', () => exportWorkoutsFile('csv'));
-    document.getElementById('exportJsonBtn').addEventListener('click', () => exportWorkoutsFile('json'));
-
-    document.getElementById('clearAllDataBtn').addEventListener('click', () => {
-      if (workouts.length === 0) return;
-      openConfirmDialog(
-        'Vaciar todo el historial',
-        `Se eliminarán los ${workouts.length} entrenamientos guardados. Te recomendamos descargar antes una copia en Excel.`,
-        async () => {
-          await clearAllWorkouts();
-          showToast('Historial vaciado por completo.', 'info');
-        }
-      );
-    });
-
-    async function loadSampleData() {
-      const sampleRaw = [
-        { Id: '17510101', date: '15/06/2026', name: 'Push press', desc: 'Push press\n6-6-6-6 @ 21X0\nRest 2:30', type: 'Strength', result: '40, 40, 42.5, 42.5 kg', comment: 'Buena técnica, hombro estable' },
-        { Id: '17512340', date: '22/08/2026', name: 'Push press', desc: 'Push press\n5-5-5-5 @ 21X0', type: 'Strength', result: '42.5, 45, 45, 45 kg', comment: 'Subiendo poco a poco' },
-        { Id: '17520393', date: '24/11/2026', name: 'Push press', desc: 'Push press\n6-6-6-6 @ 21X0\n\nRest 2:30\n\nTough sets. Same weight all sets.\nAim to add weight to previous time.', type: 'Strength', result: '47.5, 47.5, 47.5, 47.5 kg', comment: 'Ihan hyvä paino' },
-        { Id: '17501111', date: '10/05/2026', name: 'Back Squat', desc: 'Back Squat\n5-5-5-5-5', type: 'Strength', result: '85, 90, 90, 92.5, 92.5 kg', comment: 'Profundidad sólida' },
-        { Id: '17508888', date: '14/09/2026', name: 'Back Squat', desc: 'Back Squat\n3-3-3-3', type: 'Strength', result: '95, 100, 102.5, 105 kg', comment: 'Récord a 3 reps!' },
-        { Id: '17519999', date: '02/12/2026', name: 'Back Squat', desc: 'Back Squat\n1RM Test', type: 'Strength', result: '105, 110, 115 kg', comment: 'Nuevo PR 115 kg!' },
-        { Id: '17504444', date: '18/07/2026', name: 'Power Clean', desc: 'Power Clean\n3-3-2-2-1-1', type: 'Weightlifting', result: '60, 65, 70, 72.5, 75, 77.5 kg', comment: 'Recibiendo bien abajo' },
-        { Id: '17518822', date: '19/11/2026', name: 'Power Clean', desc: 'Power Clean\n2-2-2-2', type: 'Weightlifting', result: '70, 72.5, 75, 75 kg', comment: 'Muy rápido de codos' },
-        { Id: '17515000', date: '05/10/2026', name: 'Fran', desc: 'For time:\n21-15-9\nThrusters (42.5/30 kg)\nPull-ups', type: 'Metcon', result: '04:38', comment: '21 unbroken, 15 en 2 series' }
-      ];
-
-      const existingIds = new Set(workouts.map((w) => w.docId));
-      const formatted = sampleRaw
-        .filter((s) => !existingIds.has(s.Id))
-        .map((s) => {
-          const d = parseWodConnectDate(s.date);
-          const m = analyzeWorkoutMetrics(s.result, s.desc, s.type);
-          return {
-            docId: s.Id,
-            wodId: s.Id,
-            dateIso: d.iso,
-            dateDisplay: d.display,
-            timestamp: d.timestamp,
-            name: s.name,
-            description: s.desc,
-            type: s.type,
-            resultType: m.maxWeight ? 'Weight' : 'Time',
-            result: s.result,
-            comment: s.comment,
-            maxWeight: m.maxWeight,
-            sets: m.sets,
-            repsPerSet: m.repsPerSet,
-            estimated1RM: m.estimated1RM
-          };
-        });
-
-      if (formatted.length === 0) {
-        showToast('Los datos de prueba ya están cargados.', 'info');
-        return;
-      }
-
-      await persistMultipleWorkouts(formatted);
-      selectedMovement = 'Push press';
-      switchTab('strength');
-      showToast('Datos de ejemplo cargados. ¡Explora las gráficas!', 'success');
-    }
-
-    document.getElementById('loadSampleBtnHero').addEventListener('click', loadSampleData);
-    document.getElementById('loadSampleBtnTab').addEventListener('click', loadSampleData);
-
-    // =========================================================================
-    // 10. UI NAVIGATION, EVENTS & MODALS
-    // =========================================================================
-    window.switchTab = function (tabName) {
-      document.querySelectorAll('.tab-view').forEach((sec) => sec.classList.add('hidden'));
-      const target = document.getElementById(`tab-${tabName}`);
-      if (target) target.classList.remove('hidden');
-
-      // Update desktop nav buttons
-      document.querySelectorAll('.nav-btn-desktop').forEach((btn) => {
-        const isActive = btn.dataset.tab === tabName;
-        btn.className = isActive
-          ? 'nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-orange-500 text-white shadow-sm'
-          : 'nav-btn-desktop px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-all';
-      });
-
-      // Update mobile bottom nav buttons
-      document.querySelectorAll('.nav-btn-mobile').forEach((btn) => {
-        const isActive = btn.dataset.tab === tabName;
-        btn.className = isActive
-          ? 'nav-btn-mobile flex flex-col items-center justify-center gap-1 text-orange-500 font-bold'
-          : 'nav-btn-mobile flex flex-col items-center justify-center gap-1 text-slate-400 font-medium';
-      });
-
-      if (tabName === 'strength') renderStrengthDashboard();
-      if (tabName === 'history') renderHistoryLog();
-    };
-
-    document.querySelectorAll('[data-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    });
-
-    // Movement dropdown & calculator listeners
-    document.getElementById('movementSelect').addEventListener('change', (e) => {
-      selectedMovement = e.target.value;
-      renderStrengthDashboard();
-    });
-
-    document.getElementById('calcBaseWeight').addEventListener('input', (e) => {
-      renderPercentagesTable(parseFloat(e.target.value) || 0);
-    });
-
-    document.getElementById('plateRoundSelect').addEventListener('change', () => {
-      const val = parseFloat(document.getElementById('calcBaseWeight').value) || 0;
-      renderPercentagesTable(val);
-    });
-
-    document.getElementById('chartMetricMaxBtn').addEventListener('click', () => {
-      chartMetric = 'max';
-      document.getElementById('chartMetricMaxBtn').className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-slate-700 text-white transition-all';
-      document.getElementById('chartMetric1RmBtn').className = 'px-2.5 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition-all';
-      renderStrengthDashboard();
-    });
-
-    document.getElementById('chartMetric1RmBtn').addEventListener('click', () => {
-      chartMetric = 'e1rm';
-      document.getElementById('chartMetric1RmBtn').className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-slate-700 text-white transition-all';
-      document.getElementById('chartMetricMaxBtn').className = 'px-2.5 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition-all';
-      renderStrengthDashboard();
-    });
-
-    // PWA Modal controls
-    const pwaModal = document.getElementById('pwaModal');
-    document.getElementById('openPwaModalBtn').addEventListener('click', () => pwaModal.classList.remove('hidden'));
-    document.getElementById('closePwaModalBtn').addEventListener('click', () => pwaModal.classList.add('hidden'));
-    document.getElementById('confirmPwaModalBtn').addEventListener('click', () => pwaModal.classList.add('hidden'));
-
-    // Sync Vault Key Modal controls
-    const vaultModal = document.getElementById('vaultModal');
-    document.getElementById('openVaultModalBtn').addEventListener('click', () => {
-      document.getElementById('vaultKeyInput').value = currentVaultKey;
-      vaultModal.classList.remove('hidden');
-    });
-    document.getElementById('closeVaultModalBtn').addEventListener('click', () => vaultModal.classList.add('hidden'));
-    document.getElementById('vaultForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const val = document.getElementById('vaultKeyInput').value;
-      connectToVault(val);
-      vaultModal.classList.add('hidden');
-      showToast(`Conectado a la clave "${sanitizeVaultKey(val)}"`, 'success');
-    });
-
-    // Custom Confirm Dialog
-    let confirmCallback = null;
-    const confirmModal = document.getElementById('confirmModal');
-    function openConfirmDialog(title, message, onConfirm) {
-      document.getElementById('confirmModalTitle').textContent = title;
-      document.getElementById('confirmModalMessage').textContent = message;
-      confirmCallback = onConfirm;
-      confirmModal.classList.remove('hidden');
-    }
-    document.getElementById('confirmModalCancel').addEventListener('click', () => {
-      confirmModal.classList.add('hidden');
-      confirmCallback = null;
-    });
-    document.getElementById('confirmModalOk').addEventListener('click', async () => {
-      confirmModal.classList.add('hidden');
-      if (confirmCallback) await confirmCallback();
-      confirmCallback = null;
-    });
-
-    // Toast notification helper
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const el = document.createElement('div');
-      const colors =
-        type === 'success'
-          ? 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'
-          : type === 'error'
-          ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
-          : 'bg-slate-800/95 border-slate-600 text-slate-100';
-
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-semibold backdrop-blur-md animate-fade-in ${colors}`;
-      el.textContent = message;
-      container.appendChild(el);
-
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => el.remove(), 260);
-      }, 3400);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function escapeJs(str) {
-      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    }
-
-    function refreshAllUI() {
-      const onboarding = document.getElementById('emptyOnboarding');
-      onboarding.classList.toggle('hidden', workouts.length > 0);
-      updateAutocompleteList();
-      renderStrengthDashboard();
-      renderHistoryLog();
-    }
-
-    // Boot application
-    setDefaultFormDate();
-    initFirebase();
+    connectFirestore();
   </script>
 </body>
 </html>

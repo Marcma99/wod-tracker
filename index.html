@@ -431,7 +431,7 @@
         <button onclick="closeSyncModal()" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <p data-i18n="syncModalDesc" class="text-xs text-slate-300 leading-relaxed">
-        Escribe una palabra clave personal de al menos 6 caracteres (ej: marc-9482). Evita palabras genéricas como \"crossfit\" para no mezclar datos con otros compañeros del box.
+        Acceso privado limitado a 2 usuarios autorizados. Introduce tu clave secreta personal (mín. 6 caracteres).
       </p>
       <input type="text" id="syncKeyInput" placeholder="Min. 6 chars..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm" />
       <div class="flex items-center justify-between pt-1">
@@ -512,7 +512,7 @@
         formRepsHint: "Reps / Serie",
         formSubmit: "Guardar entrenamiento",
         syncModalTitle: "Clave de Sincronización",
-        syncModalDesc: "Escribe una palabra clave personal de al menos 6 caracteres (ej: marc-9482). Evita palabras genéricas como \"crossfit\" para no mezclar datos con otros compañeros del box.",
+        syncModalDesc: "Acceso privado limitado a 2 usuarios autorizados. Introduce tu clave secreta personal (mín. 6 caracteres).",
         clearVaultBtn: "Vaciar esta carpeta",
         cancelBtn: "Cancelar",
         saveBtn: "Guardar clave",
@@ -574,7 +574,7 @@
         formRepsHint: "Toistot / Sarja",
         formSubmit: "Tallenna harjoitus",
         syncModalTitle: "Synkronointiavain",
-        syncModalDesc: "Kirjoita vähintään 6 merkin henkilökohtainen avain (esim. marc-9482). Vältä yleisiä sanoja kuten \"crossfit\", jotta tulokset eivät sekoitu muiden kanssa.",
+        syncModalDesc: "Yksityinen pääsy rajoitettu 2 valtuutetulle käyttäjälle. Syötä henkilökohtainen salainen avaimesi (väh. 6 merkkiä).",
         clearVaultBtn: "Tyhjennä kansio",
         cancelBtn: "Peruuta",
         saveBtn: "Tallenna avain",
@@ -636,7 +636,7 @@
         formRepsHint: "Reps / Set",
         formSubmit: "Save workout",
         syncModalTitle: "Sync Key",
-        syncModalDesc: "Enter a personal passphrase of at least 6 characters (e.g. marc-9482). Avoid generic words like \"crossfit\" so your logs don't mix with others.",
+        syncModalDesc: "Private access restricted to 2 authorized users. Enter your personal secret passphrase (min. 6 characters).",
         clearVaultBtn: "Clear this folder",
         cancelBtn: "Cancel",
         saveBtn: "Save key",
@@ -776,6 +776,30 @@
     let isFilteringStrength = false;
     let syncKey = localStorage.getItem('wod_sync_key') || '';
     let unsubscribe = null;
+    let failedAttempts = parseInt(localStorage.getItem('wod_failed_attempts') || '0', 10);
+    let lockoutUntil = parseInt(localStorage.getItem('wod_lockout_until') || '0', 10);
+
+    function getRemainingLockoutSeconds() {
+      const now = Date.now();
+      return lockoutUntil > now ? Math.ceil((lockoutUntil - now) / 1000) : 0;
+    }
+
+    function recordFailedAttempt() {
+      failedAttempts += 1;
+      localStorage.setItem('wod_failed_attempts', String(failedAttempts));
+      if (failedAttempts >= 3) {
+        const penaltySec = failedAttempts === 3 ? 30 : (failedAttempts === 4 ? 120 : 600);
+        lockoutUntil = Date.now() + penaltySec * 1000;
+        localStorage.setItem('wod_lockout_until', String(lockoutUntil));
+      }
+    }
+
+    function resetFailedAttempts() {
+      failedAttempts = 0;
+      lockoutUntil = 0;
+      localStorage.removeItem('wod_failed_attempts');
+      localStorage.removeItem('wod_lockout_until');
+    }
     let chartInstance = null;
     let wodChartInstance = null;
     let gymChartInstance = null;
@@ -1471,6 +1495,11 @@
     window.closeSyncModal = () => document.getElementById('syncModal').classList.add('hidden');
 
     window.saveSyncKey = () => {
+      const waitSec = getRemainingLockoutSeconds();
+      if (waitSec > 0) {
+        alert(`Demasiados intentos fallidos. Espera ${waitSec} segundos antes de volver a intentarlo.`);
+        return;
+      }
       const val = document.getElementById('syncKeyInput').value.trim();
       if (val.length < 6) {
         alert('Min 6 chars');
@@ -1531,14 +1560,26 @@
 
       const colRef = collection(db, 'vaults', syncKey, 'workouts');
       unsubscribe = onSnapshot(colRef, (snapshot) => {
+        resetFailedAttempts();
         workouts = snapshot.docs.map(d => normalizeRecord(d.data()));
         localStorage.setItem('wod_local_cache', JSON.stringify(workouts));
         document.getElementById('syncStatusText').textContent = t('cloudActive', { n: workouts.length });
         refreshUI();
       }, (err) => {
         console.error('Firestore error:', err);
-        document.getElementById('syncStatusText').textContent = 'Offline / Local';
-        showBanner('error', 'Firebase Error', err.message);
+        if (err.code === 'permission-denied') {
+          recordFailedAttempt();
+          const waitSec = getRemainingLockoutSeconds();
+          syncKey = '';
+          localStorage.removeItem('wod_sync_key');
+          document.getElementById('syncKeyLabel').textContent = t('noKeyLabel');
+          document.getElementById('syncStatusText').textContent = '⛔ Acceso denegado';
+          const extraWait = waitSec > 0 ? ` Bloqueado ${waitSec}s por seguridad.` : '';
+          showBanner('error', 'Clave no autorizada (máx. 2 usuarios)', `Esta carpeta no está permitida en las reglas de seguridad.${extraWait}`);
+        } else {
+          document.getElementById('syncStatusText').textContent = 'Offline / Local';
+          showBanner('error', 'Firebase Error', err.message);
+        }
       });
     }
 

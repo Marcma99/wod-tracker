@@ -2079,32 +2079,7 @@
         if (ec) ec.classList.add('hidden');
         repCardsContainer.innerHTML = `<p class="col-span-full text-xs text-slate-400">${t('noStrengthData')}</p>`;
         document.getElementById('percentagesGrid').innerHTML = `<p class="col-span-full text-xs text-slate-500">--</p>`;
-        // Renderizar lista editable de las sesiones de este movimiento
-      const entriesCard = document.getElementById('strengthEntriesCard');
-      const entriesList = document.getElementById('strengthEntriesList');
-      if (entriesCard && entriesList) {
-        entriesCard.classList.remove('hidden');
-        const descSorted = [...visibleEntries].reverse();
-        entriesList.innerHTML = descSorted.map(e => {
-          const rLabel = repLabels[e.repBucket] || '';
-          return `
-            <div class="py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
-              <div class="min-w-0">
-                <span class="font-mono text-slate-400 mr-2">${e.date}</span>
-                <span class="font-bold text-emerald-400 mr-2">${e.maxWeight} kg</span>
-                ${rLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${rLabel}</span>` : ''}
-                ${e.comment ? `<span class="block sm:inline sm:ml-2 text-xs text-amber-300/90 italic truncate">💬 ${e.comment}</span>` : ''}
-              </div>
-              <button type="button" onclick="openEditWorkout('${String(e.id).replace(/'/g, "\\'")}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 shrink-0 transition" title="Editar">
-                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          `;
-        }).join('');
-        lucide.createIcons();
-      }
-
-      if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+        if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
         return;
       }
 
@@ -2239,6 +2214,31 @@
           tension: 0.25
         };
       });
+
+      // Renderizar lista editable de las sesiones de este movimiento
+      const entriesCard = document.getElementById('strengthEntriesCard');
+      const entriesList = document.getElementById('strengthEntriesList');
+      if (entriesCard && entriesList) {
+        entriesCard.classList.remove('hidden');
+        const descSorted = [...visibleEntries].reverse();
+        entriesList.innerHTML = descSorted.map(e => {
+          const rLabel = repLabels[e.repBucket] || '';
+          return `
+            <div class="py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+              <div class="min-w-0">
+                <span class="font-mono text-slate-400 mr-2">${e.date}</span>
+                <span class="font-bold text-emerald-400 mr-2">${e.maxWeight} kg</span>
+                ${rLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${rLabel}</span>` : ''}
+                ${e.comment ? `<span class="block sm:inline sm:ml-2 text-xs text-amber-300/90 italic truncate">💬 ${e.comment}</span>` : ''}
+              </div>
+              <button type="button" onclick="openEditWorkout('${String(e.id).replace(/'/g, "\'")}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 shrink-0 transition" title="Editar">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
 
       if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
 

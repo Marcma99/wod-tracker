@@ -95,25 +95,72 @@
     <!-- PESTAÑA 1: EVOLUCIÓN DE FUERZA             -->
     <!-- ========================================== -->
     <section id="view-strength" class="space-y-5">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+      <!-- Fila principal: Buscador híbrido de Fuerza + PR + Recuento de Días Entrenados -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+        <!-- Buscador híbrido (Combo Input + Desplegable) -->
+        <div class="sm:col-span-2 lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-4">
           <div class="flex items-center justify-between mb-1.5">
-            <label data-i18n="selectStrengthLabel" class="block text-xs font-medium text-slate-400">Selecciona movimiento de fuerza / halterofilia</label>
+            <label data-i18n="selectStrengthLabel" class="block text-xs font-medium text-slate-400">Movimiento de fuerza / halterofilia</label>
             <span id="strengthMovementCount" class="text-[11px] text-slate-500"></span>
           </div>
-          <select id="movementSelect" onchange="resetRepFilterAndRender()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-emerald-500">
-            <option value="">...</option>
-          </select>
+          <div class="relative">
+            <input type="hidden" id="movementSelect" value="" />
+            <input
+              type="text"
+              id="strengthSearchInput"
+              autocomplete="off"
+              oninput="handleStrengthSearchInput()"
+              onfocus="openStrengthDropdown(true)"
+              data-i18n-placeholder="strengthSearchPh"
+              placeholder="Escribe para filtrar o pulsa para elegir..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-3.5 pr-16 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-emerald-500"
+            />
+            <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              <button
+                type="button"
+                id="clearStrengthSearchBtn"
+                onclick="clearStrengthFilter()"
+                class="hidden text-slate-400 hover:text-white text-xs p-1"
+                title="Limpiar filtro"
+              >✕</button>
+              <button
+                type="button"
+                onclick="toggleStrengthDropdown()"
+                class="text-slate-400 hover:text-white p-1"
+                aria-label="Desplegar lista"
+              >
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Lista desplegable filtrable -->
+            <div id="strengthDropdownList" class="hidden absolute z-40 left-0 right-0 mt-1 max-h-72 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl shadow-2xl divide-y divide-slate-800/70"></div>
+          </div>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-center">
-          <div class="flex items-center justify-between">
+        <!-- Tarjeta Récord seleccionado (PR) -->
+        <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-center">
+          <div class="flex items-center justify-between gap-1">
             <span data-i18n="selectedPrLabel" class="text-xs font-medium text-slate-400">Récord seleccionado</span>
             <span id="prRepBadge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"></span>
           </div>
           <div class="flex items-baseline gap-2 mt-1">
-            <span id="prValue" class="text-3xl font-extrabold text-emerald-400">--</span>
+            <span id="prValue" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">--</span>
             <span id="prDate" class="text-xs text-slate-400"></span>
+          </div>
+        </div>
+
+        <!-- Tarjeta Recuento de Días Entrenados (fechas únicas) -->
+        <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-center">
+          <div class="flex items-center justify-between gap-1">
+            <span data-i18n="trainedDaysLabel" class="text-xs font-medium text-slate-400">Días entrenados</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+              <i data-lucide="calendar-check" class="w-3 h-3 inline -mt-0.5"></i>
+            </span>
+          </div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="trainedDaysValue" class="text-2xl sm:text-3xl font-extrabold text-sky-400">0</span>
+            <span id="trainedDaysYearBadge" class="text-xs text-slate-400"></span>
           </div>
         </div>
       </div>
@@ -172,12 +219,10 @@
     <!-- PESTAÑA 2: WODs & METCONS                  -->
     <!-- ========================================== -->
     <section id="view-wods" class="hidden space-y-5">
-      <!-- Tarjetas de filtro rápido: Todos, Por Tiempo, AMRAP, Reps/Cal/m, EMOM/Otros -->
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5" id="wodFormatCards"></div>
 
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
         <div class="flex flex-col sm:flex-row gap-3">
-          <!-- Buscador con autocompletado inteligente -->
           <div class="relative flex-1">
             <input
               type="text"
@@ -291,7 +336,6 @@
         <span id="categoryCatalogBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Strength</span>
       </div>
 
-      <!-- Selector visual rápido de tipo (Fuerza / WOD / Gymnastics) -->
       <div class="grid grid-cols-3 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800">
         <button type="button" onclick="selectFormCategory('Strength')" id="catBtn-Strength" class="py-2 px-2 rounded-lg text-xs font-bold bg-emerald-600 text-white transition text-center">
           🏋️ <span data-i18n="catStrength">Fuerza</span>
@@ -307,14 +351,12 @@
       <form id="addWorkoutForm" onsubmit="handleAddWorkout(event)" class="space-y-3.5">
         <input type="hidden" id="newType" value="Strength" />
 
-        <!-- Fila Fecha + Formato (si es WOD) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div id="dateColWrapper" class="sm:col-span-2">
             <label data-i18n="formDate" class="block text-xs text-slate-400 mb-1">Fecha</label>
             <input type="date" id="newDate" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
           </div>
 
-          <!-- Selector exclusivo para WOD / Metcon -->
           <div id="wodFormatWrapper" class="hidden">
             <label data-i18n="formWodFormat" class="block text-xs text-slate-400 mb-1">Formato del WOD</label>
             <select id="newWodFormat" onchange="updateFormPlaceholders()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
@@ -326,7 +368,6 @@
           </div>
         </div>
 
-        <!-- Campo de Nombre con autocompletado específico de la categoría -->
         <div class="relative">
           <div class="flex items-center justify-between mb-1">
             <label id="formNameLabel" class="block text-xs text-slate-400">Nombre del movimiento de fuerza</label>
@@ -345,14 +386,12 @@
           <div id="autocompleteDropdown" class="hidden absolute z-40 left-0 right-0 mt-1 max-h-64 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl shadow-2xl divide-y divide-slate-800/70"></div>
         </div>
 
-        <!-- Bloque de Resultado dinámico según categoría -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div id="resultColWrapper" class="sm:col-span-2">
             <label id="formResultLabel" class="block text-xs text-slate-400 mb-1">Peso levantado (ej: 65 kg o 47.5, 47.5 kg)</label>
             <input type="text" id="newResult" required placeholder="Ej: 65 kg" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
           </div>
 
-          <!-- Selector de repeticiones por serie (SOLO Fuerza) -->
           <div id="repsHintWrapper">
             <label data-i18n="formRepsHint" class="block text-xs text-slate-400 mb-1">Reps / Serie</label>
             <select id="newRepsHint" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
@@ -367,13 +406,11 @@
           </div>
         </div>
 
-        <!-- Descripción / Esquema -->
         <div>
           <label id="formDescLabel" class="block text-xs text-slate-400 mb-1">Esquema de series (ej: 5x5, 6-6-6-6, E2MOM...)</label>
           <textarea id="newDesc" rows="2" placeholder="Ej: 6-6-6-6 @ 80%" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
-        <!-- Comentario / Escala -->
         <div>
           <label id="formCommentLabel" class="block text-xs text-slate-400 mb-1">Comentario / Sensaciones</label>
           <input type="text" id="newComment" placeholder="Ej: Buena velocidad, subir peso la próxima" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
@@ -440,8 +477,11 @@
         catStrength: "Fuerza",
         catWod: "WOD / Metcon",
         catGym: "Gymnastics",
-        selectStrengthLabel: "Selecciona movimiento de fuerza / halterofilia",
+        selectStrengthLabel: "Movimiento de fuerza / halterofilia",
+        strengthSearchPh: "Escribe para buscar o pulsa para elegir...",
         selectedPrLabel: "Récord seleccionado",
+        trainedDaysLabel: "Días entrenados",
+        thisYearDays: "{n} este año",
         bestByRepsTitle: "Mejores marcas por repeticiones (pulsa para filtrar)",
         showAllReps: "Mostrar todas las repeticiones",
         chartTitle: "Progresión en el tiempo",
@@ -472,7 +512,7 @@
         formRepsHint: "Reps / Serie",
         formSubmit: "Guardar entrenamiento",
         syncModalTitle: "Clave de Sincronización",
-        syncModalDesc: "Escribe una palabra clave personal de al menos 6 caracteres (ej: marc-9482). Evita palabras genéricas como \"crossfit\" para no mezclar datos con otros compañeros del box.",
+        syncModalDesc: "Escribe una palabra clave personal de al menos 6 caracteres (ej: marc-9482). Evita palabras genéricas como "crossfit" para no mezclar datos con otros compañeros del box.",
         clearVaultBtn: "Vaciar esta carpeta",
         cancelBtn: "Cancelar",
         saveBtn: "Guardar clave",
@@ -499,8 +539,11 @@
         catStrength: "Voima",
         catWod: "WOD / Metcon",
         catGym: "Gymnastics",
-        selectStrengthLabel: "Valitse voima- tai painonnostoliike",
+        selectStrengthLabel: "Voima- tai painonnostoliike",
+        strengthSearchPh: "Kirjoita hakeaksesi tai klikkaa valitaksesi...",
         selectedPrLabel: "Valittu ennätys (PR)",
+        trainedDaysLabel: "Treenipäivät",
+        thisYearDays: "{n} tänä vuonna",
         bestByRepsTitle: "Parhaat tulokset toistoittain (klikkaa suodattaaksesi)",
         showAllReps: "Näytä kaikki toistot",
         chartTitle: "Kehitys ajan myötä",
@@ -531,7 +574,7 @@
         formRepsHint: "Toistot / Sarja",
         formSubmit: "Tallenna harjoitus",
         syncModalTitle: "Synkronointiavain",
-        syncModalDesc: "Kirjoita vähintään 6 merkin henkilökohtainen avain (esim. marc-9482). Vältä yleisiä sanoja kuten \"crossfit\", jotta tulokset eivät sekoitu muiden kanssa.",
+        syncModalDesc: "Kirjoita vähintään 6 merkin henkilökohtainen avain (esim. marc-9482). Vältä yleisiä sanoja kuten "crossfit", jotta tulokset eivät sekoitu muiden kanssa.",
         clearVaultBtn: "Tyhjennä kansio",
         cancelBtn: "Peruuta",
         saveBtn: "Tallenna avain",
@@ -558,8 +601,11 @@
         catStrength: "Strength",
         catWod: "WOD / Metcon",
         catGym: "Gymnastics",
-        selectStrengthLabel: "Select strength / weightlifting movement",
+        selectStrengthLabel: "Strength / weightlifting movement",
+        strengthSearchPh: "Type to search or click to pick...",
         selectedPrLabel: "Selected Record (PR)",
+        trainedDaysLabel: "Trained Days",
+        thisYearDays: "{n} this year",
         bestByRepsTitle: "Best lifts by rep scheme (click to filter)",
         showAllReps: "Show all rep schemes",
         chartTitle: "Progression over time",
@@ -590,7 +636,7 @@
         formRepsHint: "Reps / Set",
         formSubmit: "Save workout",
         syncModalTitle: "Sync Key",
-        syncModalDesc: "Enter a personal passphrase of at least 6 characters (e.g. marc-9482). Avoid generic words like \"crossfit\" so your logs don't mix with others.",
+        syncModalDesc: "Enter a personal passphrase of at least 6 characters (e.g. marc-9482). Avoid generic words like "crossfit" so your logs don't mix with others.",
         clearVaultBtn: "Clear this folder",
         cancelBtn: "Cancel",
         saveBtn: "Save key",
@@ -656,7 +702,7 @@
         "Clean", "Power clean", "Squat clean", "Hang clean", "Hang power clean", "Clean complex", "Power clean complex", "Clean waves", "Clean pull", "Pause clean pull",
         "Clean & jerk", "C&J", "Squat clean + push jerk", "Power clean + push jerk", "Power clean + jerk complex", "Squat clean + push press + push jerk",
         "Jerk", "Push jerk", "Split jerk", "Tall split jerk", "Pause split jerk", "Push jerk + split jerk", "Jerk complex", "Jerk dip & drive",
-        "Snatch", "Power snatch", "Squat snatch", "Hang snatch", "Hang power snatch", "Snatch complex", "Power snatch complex", "Power snatch + OHS", "Snatch balance", "Drop snatch", "Snatch pull", "Banded snatch pull",
+        "Snatch", "Power snatch", "Squat snatch", "Hang snatch", "Hang power snatch", "Snatch complex", "Power snatch complex", "Power snatch + OHS", "Snatch balance", "Drop snatch", "Snatch pull", "Banded snatch pull", "Tall snatch",
         "Push press", "Pause push press", "Tempo push press", "Shoulder press", "Seated shoulder press", "Seated Arnolds press", "Shoulder press + push press", "Behind the neck snatch grip push press", "Z-press",
         "Bench press", "Tempo bench press", "Pause bench press", "Floor press", "Tempo floor press", "DB/KB floor press",
         "Thruster", "Cluster", "Cluster + thruster",
@@ -726,6 +772,8 @@
     };
 
     let workouts = [];
+    let strengthCatalogItems = []; // Lista maestra de movimientos de fuerza
+    let isFilteringStrength = false;
     let syncKey = localStorage.getItem('wod_sync_key') || '';
     let unsubscribe = null;
     let chartInstance = null;
@@ -740,6 +788,7 @@
     lucide.createIcons();
     document.getElementById('newDate').valueAsDate = new Date();
 
+    // Cerrar desplegables al hacer clic fuera
     document.addEventListener('click', (e) => {
       const addDropdown = document.getElementById('autocompleteDropdown');
       const addInput = document.getElementById('newName');
@@ -751,6 +800,19 @@
       const wodInput = document.getElementById('wodSearchInput');
       if (wodDropdown && !wodDropdown.contains(e.target) && e.target !== wodInput) {
         wodDropdown.classList.add('hidden');
+      }
+
+      const strDropdown = document.getElementById('strengthDropdownList');
+      const strWrapper = document.getElementById('strengthSearchInput')?.parentElement;
+      if (strDropdown && strWrapper && !strWrapper.contains(e.target)) {
+        strDropdown.classList.add('hidden');
+        // Restaurar el nombre del movimiento seleccionado si el usuario dejó un texto parcial
+        const currentSelected = document.getElementById('movementSelect').value;
+        const strInput = document.getElementById('strengthSearchInput');
+        if (strInput && currentSelected) {
+          strInput.value = currentSelected;
+          isFilteringStrength = false;
+        }
       }
     });
 
@@ -853,6 +915,93 @@
       }
       return null;
     }
+
+    // ==========================================
+    // BUSCADOR HÍBRIDO DE FUERZA (COMBO INPUT + DROPDOWN)
+    // ==========================================
+    window.openStrengthDropdown = (showAllOnFocus = false) => {
+      const input = document.getElementById('strengthSearchInput');
+      const dropdown = document.getElementById('strengthDropdownList');
+      if (!input || !dropdown) return;
+
+      // Si abre pulsando el input cuando ya tiene un movimiento seleccionado, mostramos toda la lista ordenadamente
+      const query = (showAllOnFocus && !isFilteringStrength) ? '' : input.value.trim().toLowerCase();
+      renderStrengthDropdownOptions(query);
+      dropdown.classList.remove('hidden');
+    };
+
+    window.toggleStrengthDropdown = () => {
+      const dropdown = document.getElementById('strengthDropdownList');
+      if (!dropdown) return;
+      if (dropdown.classList.contains('hidden')) {
+        isFilteringStrength = false;
+        openStrengthDropdown(true);
+        document.getElementById('strengthSearchInput').focus();
+      } else {
+        dropdown.classList.add('hidden');
+      }
+    };
+
+    window.handleStrengthSearchInput = () => {
+      const input = document.getElementById('strengthSearchInput');
+      const clearBtn = document.getElementById('clearStrengthSearchBtn');
+      const dropdown = document.getElementById('strengthDropdownList');
+      isFilteringStrength = true;
+      clearBtn.classList.toggle('hidden', input.value.length === 0);
+      renderStrengthDropdownOptions(input.value.trim().toLowerCase());
+      dropdown.classList.remove('hidden');
+    };
+
+    window.clearStrengthFilter = () => {
+      const input = document.getElementById('strengthSearchInput');
+      const clearBtn = document.getElementById('clearStrengthSearchBtn');
+      input.value = '';
+      isFilteringStrength = true;
+      clearBtn.classList.add('hidden');
+      renderStrengthDropdownOptions('');
+      document.getElementById('strengthDropdownList').classList.remove('hidden');
+      input.focus();
+    };
+
+    function renderStrengthDropdownOptions(query) {
+      const dropdown = document.getElementById('strengthDropdownList');
+      const selectedVal = document.getElementById('movementSelect').value;
+
+      const matches = query
+        ? strengthCatalogItems.filter(item => item.name.toLowerCase().includes(query))
+        : strengthCatalogItems;
+
+      if (matches.length === 0) {
+        dropdown.innerHTML = `<div class="px-4 py-3 text-xs text-slate-400">--</div>`;
+        return;
+      }
+
+      dropdown.innerHTML = matches.map(item => {
+        const isSelected = item.name.toLowerCase() === selectedVal.toLowerCase();
+        const countBadge = item.count > 0
+          ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">${item.count} ${t('sessionsWord')}</span>`
+          : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-500 shrink-0">0</span>`;
+        return `
+          <button
+            type="button"
+            onclick="selectStrengthMovement('${item.name.replace(/'/g, "\'")}')"
+            class="w-full px-3.5 py-2.5 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition ${isSelected ? 'bg-slate-800/70' : ''}"
+          >
+            <span class="text-sm font-medium ${item.count > 0 ? 'text-white' : 'text-slate-400'} truncate">${item.name}</span>
+            ${countBadge}
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.selectStrengthMovement = (name) => {
+      document.getElementById('movementSelect').value = name;
+      document.getElementById('strengthSearchInput').value = name;
+      document.getElementById('clearStrengthSearchBtn').classList.add('hidden');
+      document.getElementById('strengthDropdownList').classList.add('hidden');
+      isFilteringStrength = false;
+      resetRepFilterAndRender();
+    };
 
     // ==========================================
     // CONTROLES DE FUERZA
@@ -1072,7 +1221,7 @@
           ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${item.count}x</span>`
           : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">Benchmark</span>`;
         return `
-          <button type="button" onclick="selectWodAutocomplete('${item.name.replace(/'/g, "\\'")}')" class="w-full px-3.5 py-2 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
+          <button type="button" onclick="selectWodAutocomplete('${item.name.replace(/'/g, "\'")}')" class="w-full px-3.5 py-2 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
             <span class="text-xs sm:text-sm font-medium text-slate-100">${item.name}</span>
             ${tag}
           </button>
@@ -1274,7 +1423,7 @@
           ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${item.count}x</span>`
           : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">${item.source}</span>`;
         return `
-          <button type="button" onclick="selectAutocomplete('${item.name.replace(/'/g, "\\'")}')" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
+          <button type="button" onclick="selectAutocomplete('${item.name.replace(/'/g, "\'")}')" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
             <span class="text-sm font-medium text-slate-100">${item.name}</span>
             ${tag}
           </button>
@@ -1548,7 +1697,11 @@
 
       if (type === 'Metcon') switchTab('wods');
       else if (type === 'Gymnastics') switchTab('gymnastics');
-      else switchTab('strength');
+      else {
+        // Seleccionar el ejercicio recién añadido en Fuerza
+        selectStrengthMovement(item.name);
+        switchTab('strength');
+      }
     };
 
     window.exportData = () => {
@@ -1598,11 +1751,36 @@
       return workouts.filter(w => w.gymMeta?.isGym);
     }
 
+    function updateTrainedDaysCounter() {
+      const uniqueDays = new Set();
+      const currentYear = String(new Date().getFullYear());
+      const yearDays = new Set();
+
+      workouts.forEach(w => {
+        const d = (w.date || '').slice(0, 10);
+        if (d && d !== '1970-01-01') {
+          uniqueDays.add(d);
+          if (d.startsWith(currentYear)) {
+            yearDays.add(d);
+          }
+        }
+      });
+
+      const valEl = document.getElementById('trainedDaysValue');
+      const badgeEl = document.getElementById('trainedDaysYearBadge');
+      if (valEl) valEl.textContent = uniqueDays.size;
+      if (badgeEl) {
+        badgeEl.textContent = yearDays.size > 0 ? `(${t('thisYearDays', { n: yearDays.size })})` : '';
+      }
+    }
+
     function refreshUI() {
       workouts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       document.getElementById('totalCount').textContent = workouts.length;
       document.getElementById('wodTabCount').textContent = getWodEntries().length;
       document.getElementById('gymTabCount').textContent = getGymEntries().length;
+
+      updateTrainedDaysCounter();
 
       if (syncKey && syncKey.length >= 6 && workouts.length > 0) {
         document.getElementById('syncStatusText').textContent = t('cloudActive', { n: workouts.length });
@@ -1617,8 +1795,9 @@
     }
 
     function populateMovementSelector() {
-      const select = document.getElementById('movementSelect');
-      const currentVal = select.value;
+      const hiddenInput = document.getElementById('movementSelect');
+      const visibleInput = document.getElementById('strengthSearchInput');
+      const currentVal = hiddenInput.value;
 
       const counts = {};
       const canonicalDisplay = {};
@@ -1642,26 +1821,23 @@
         }
       });
 
-      const sortedItems = Array.from(allMap.values()).sort((a, b) => {
+      strengthCatalogItems = Array.from(allMap.values()).sort((a, b) => {
         if (a.count > 0 && b.count === 0) return -1;
         if (a.count === 0 && b.count > 0) return 1;
         if (a.count !== b.count) return b.count - a.count;
         return a.name.localeCompare(b.name);
       });
 
-      const withDataCount = sortedItems.filter(i => i.count > 0).length;
-      document.getElementById('strengthMovementCount').textContent = `${withDataCount} / ${sortedItems.length}`;
+      const withDataCount = strengthCatalogItems.filter(i => i.count > 0).length;
+      document.getElementById('strengthMovementCount').textContent = `${withDataCount} / ${strengthCatalogItems.length}`;
 
-      select.innerHTML = sortedItems
-        .map(item => {
-          const suffix = item.count > 0 ? `(${item.count} ${t('sessionsWord')})` : `(0 ${t('sessionsWord')})`;
-          return `<option value="${item.name.replace(/"/g, '&quot;')}">${item.name} ${suffix}</option>`;
-        })
-        .join('');
-
-      if (currentVal && sortedItems.some(i => i.name.toLowerCase() === currentVal.toLowerCase())) {
-        const matched = sortedItems.find(i => i.name.toLowerCase() === currentVal.toLowerCase());
-        select.value = matched.name;
+      if (currentVal && strengthCatalogItems.some(i => i.name.toLowerCase() === currentVal.toLowerCase())) {
+        const matched = strengthCatalogItems.find(i => i.name.toLowerCase() === currentVal.toLowerCase());
+        hiddenInput.value = matched.name;
+        if (!isFilteringStrength) visibleInput.value = matched.name;
+      } else if (strengthCatalogItems.length > 0) {
+        hiddenInput.value = strengthCatalogItems[0].name;
+        if (!isFilteringStrength) visibleInput.value = strengthCatalogItems[0].name;
       }
     }
 

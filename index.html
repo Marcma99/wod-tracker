@@ -431,7 +431,7 @@
         <button onclick="closeSyncModal()" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <p data-i18n="syncModalDesc" class="text-xs text-slate-300 leading-relaxed">
-        Escribe una palabra clave personal de al menos 6 caracteres (ej: marc-9482). Evita palabras genéricas como "crossfit" para no mezclar datos con otros compañeros del box.
+        Escribe una palabra clave personal de al menos 6 caracteres (ej: marc-9482). Evita palabras genéricas como \"crossfit\" para no mezclar datos con otros compañeros del box.
       </p>
       <input type="text" id="syncKeyInput" placeholder="Min. 6 chars..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm" />
       <div class="flex items-center justify-between pt-1">
@@ -512,7 +512,7 @@
         formRepsHint: "Reps / Serie",
         formSubmit: "Guardar entrenamiento",
         syncModalTitle: "Clave de Sincronización",
-        syncModalDesc: "Escribe una palabra clave personal de al menos 6 caracteres (ej: marc-9482). Evita palabras genéricas como "crossfit" para no mezclar datos con otros compañeros del box.",
+        syncModalDesc: "Escribe una palabra clave personal de al menos 6 caracteres (ej: marc-9482). Evita palabras genéricas como \"crossfit\" para no mezclar datos con otros compañeros del box.",
         clearVaultBtn: "Vaciar esta carpeta",
         cancelBtn: "Cancelar",
         saveBtn: "Guardar clave",
@@ -574,7 +574,7 @@
         formRepsHint: "Toistot / Sarja",
         formSubmit: "Tallenna harjoitus",
         syncModalTitle: "Synkronointiavain",
-        syncModalDesc: "Kirjoita vähintään 6 merkin henkilökohtainen avain (esim. marc-9482). Vältä yleisiä sanoja kuten "crossfit", jotta tulokset eivät sekoitu muiden kanssa.",
+        syncModalDesc: "Kirjoita vähintään 6 merkin henkilökohtainen avain (esim. marc-9482). Vältä yleisiä sanoja kuten \"crossfit\", jotta tulokset eivät sekoitu muiden kanssa.",
         clearVaultBtn: "Tyhjennä kansio",
         cancelBtn: "Peruuta",
         saveBtn: "Tallenna avain",
@@ -636,7 +636,7 @@
         formRepsHint: "Reps / Set",
         formSubmit: "Save workout",
         syncModalTitle: "Sync Key",
-        syncModalDesc: "Enter a personal passphrase of at least 6 characters (e.g. marc-9482). Avoid generic words like "crossfit" so your logs don't mix with others.",
+        syncModalDesc: "Enter a personal passphrase of at least 6 characters (e.g. marc-9482). Avoid generic words like \"crossfit\" so your logs don't mix with others.",
         clearVaultBtn: "Clear this folder",
         cancelBtn: "Cancel",
         saveBtn: "Save key",
@@ -984,7 +984,7 @@
         return `
           <button
             type="button"
-            onclick="selectStrengthMovement('${item.name.replace(/'/g, "\'")}')"
+            onclick="selectStrengthMovement('${item.name.replace(/'/g, "\\'")}')"
             class="w-full px-3.5 py-2.5 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition ${isSelected ? 'bg-slate-800/70' : ''}"
           >
             <span class="text-sm font-medium ${item.count > 0 ? 'text-white' : 'text-slate-400'} truncate">${item.name}</span>
@@ -1221,7 +1221,7 @@
           ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${item.count}x</span>`
           : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">Benchmark</span>`;
         return `
-          <button type="button" onclick="selectWodAutocomplete('${item.name.replace(/'/g, "\'")}')" class="w-full px-3.5 py-2 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
+          <button type="button" onclick="selectWodAutocomplete('${item.name.replace(/'/g, "\\'")}')" class="w-full px-3.5 py-2 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
             <span class="text-xs sm:text-sm font-medium text-slate-100">${item.name}</span>
             ${tag}
           </button>
@@ -1423,7 +1423,7 @@
           ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${item.count}x</span>`
           : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">${item.source}</span>`;
         return `
-          <button type="button" onclick="selectAutocomplete('${item.name.replace(/'/g, "\'")}')" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
+          <button type="button" onclick="selectAutocomplete('${item.name.replace(/'/g, "\\'")}')" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
             <span class="text-sm font-medium text-slate-100">${item.name}</span>
             ${tag}
           </button>

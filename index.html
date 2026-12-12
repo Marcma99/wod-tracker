@@ -213,6 +213,12 @@
         </div>
         <div id="percentagesGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-9 gap-2.5 text-center"></div>
       </div>
+
+      <!-- Registros del movimiento seleccionado (con botón Editar) -->
+      <div id="strengthEntriesCard" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-3">
+        <h3 data-i18n="strengthEntriesTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sesiones registradas de este movimiento</h3>
+        <div id="strengthEntriesList" class="divide-y divide-slate-800/80"></div>
+      </div>
     </section>
 
     <!-- ========================================== -->
@@ -423,6 +429,79 @@
     </section>
   </main>
 
+  <!-- Modal de Edición / Borrado de Entrenamiento -->
+  <div id="editWorkoutModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 my-8">
+      <div class="flex items-center justify-between">
+        <h3 data-i18n="editModalTitle" class="font-bold text-base">Editar entrenamiento</h3>
+        <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <form id="editWorkoutForm" onsubmit="handleSaveEditedWorkout(event)" class="space-y-3">
+        <input type="hidden" id="editId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label data-i18n="formDate" class="block text-xs text-slate-400 mb-1">Fecha</label>
+            <input type="date" id="editDate" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label data-i18n="editTypeLabel" class="block text-xs text-slate-400 mb-1">Tipo</label>
+            <select id="editType" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="Strength">Strength</option>
+              <option value="Metcon">Metcon / WOD</option>
+              <option value="Gymnastics">Gymnastics</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label data-i18n="editNameLabel" class="block text-xs text-slate-400 mb-1">Nombre</label>
+          <input type="text" id="editName" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label data-i18n="editResultLabel" class="block text-xs text-slate-400 mb-1">Resultado</label>
+            <input type="text" id="editResult" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label data-i18n="formRepsHint" class="block text-xs text-slate-400 mb-1">Reps / Serie</label>
+            <select id="editRepsHint" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="">Auto</option>
+              <option value="1">1RM (1 rep)</option>
+              <option value="2">2 reps</option>
+              <option value="3">3 reps</option>
+              <option value="4">4 reps</option>
+              <option value="5">5 reps</option>
+              <option value="6+">6+ reps</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label data-i18n="editDescLabel" class="block text-xs text-slate-400 mb-1">Descripción / Esquema</label>
+          <textarea id="editDesc" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <div>
+          <label data-i18n="editCommentLabel" class="block text-xs text-slate-400 mb-1">Comentario</label>
+          <input type="text" id="editComment" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+          <button type="button" onclick="handleDeleteWorkout()" data-i18n="deleteWorkoutBtn" class="px-3 py-2 rounded-xl text-xs font-semibold text-red-300 hover:bg-red-950/70 border border-red-900/60 transition">
+            Eliminar entreno
+          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeEditModal()" data-i18n="cancelBtn" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700">Cancelar</button>
+            <button type="submit" data-i18n="saveChangesBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Guardar cambios</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal de Clave de Sincronización -->
   <div id="syncModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4">
@@ -464,7 +543,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, doc, writeBatch, onSnapshot, setDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, doc, writeBatch, onSnapshot, setDoc, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBdYht-b9WMZx8ZnHFSbnxIl85PbQvR76Q",
@@ -509,6 +588,15 @@
         heightMd: "Normal",
         heightLg: "Alta",
         pctTableTitle: "Tabla rápida de porcentajes",
+        strengthEntriesTitle: "Sesiones registradas de este movimiento",
+        editModalTitle: "Editar entrenamiento",
+        editTypeLabel: "Categoría",
+        editNameLabel: "Nombre",
+        editResultLabel: "Resultado",
+        editDescLabel: "Descripción / Esquema",
+        editCommentLabel: "Comentario",
+        deleteWorkoutBtn: "Eliminar entreno",
+        saveChangesBtn: "Guardar cambios",
         wodSearchPh: "Buscar o elegir WOD / Benchmark (Lennis, Rahoi, Murph, rowing...)",
         sortRecent: "Más recientes primero",
         sortOldest: "Más antiguos primero",
@@ -574,6 +662,15 @@
         heightMd: "Normaali",
         heightLg: "Korkea",
         pctTableTitle: "Prosenttitaulukko",
+        strengthEntriesTitle: "Tämän liikkeen kirjatut harjoitukset",
+        editModalTitle: "Muokkaa harjoitusta",
+        editTypeLabel: "Tyyppi",
+        editNameLabel: "Nimi",
+        editResultLabel: "Tulos",
+        editDescLabel: "Kuvaus / Sarjat",
+        editCommentLabel: "Kommentti",
+        deleteWorkoutBtn: "Poista harjoitus",
+        saveChangesBtn: "Tallenna muutokset",
         wodSearchPh: "Hae tai valitse WOD / Benchmark (Lennis, Rahoi, Murph, soutu...)",
         sortRecent: "Uusimmat ensin",
         sortOldest: "Vanhimmat ensin",
@@ -639,6 +736,15 @@
         heightMd: "Normal",
         heightLg: "Tall",
         pctTableTitle: "Quick percentage table",
+        strengthEntriesTitle: "Logged sessions for this movement",
+        editModalTitle: "Edit workout",
+        editTypeLabel: "Category",
+        editNameLabel: "Name",
+        editResultLabel: "Result",
+        editDescLabel: "Description / Scheme",
+        editCommentLabel: "Comment",
+        deleteWorkoutBtn: "Delete workout",
+        saveChangesBtn: "Save changes",
         wodSearchPh: "Search or pick WOD / Benchmark (Lennis, Rahoi, Murph, rowing...)",
         sortRecent: "Newest first",
         sortOldest: "Oldest first",
@@ -1969,9 +2075,36 @@
         pctRefLabel.textContent = '';
         clearFilterBtn.classList.add('hidden');
         subtitleEl.textContent = movement || '';
+        const ec = document.getElementById('strengthEntriesCard');
+        if (ec) ec.classList.add('hidden');
         repCardsContainer.innerHTML = `<p class="col-span-full text-xs text-slate-400">${t('noStrengthData')}</p>`;
         document.getElementById('percentagesGrid').innerHTML = `<p class="col-span-full text-xs text-slate-500">--</p>`;
-        if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+        // Renderizar lista editable de las sesiones de este movimiento
+      const entriesCard = document.getElementById('strengthEntriesCard');
+      const entriesList = document.getElementById('strengthEntriesList');
+      if (entriesCard && entriesList) {
+        entriesCard.classList.remove('hidden');
+        const descSorted = [...visibleEntries].reverse();
+        entriesList.innerHTML = descSorted.map(e => {
+          const rLabel = repLabels[e.repBucket] || '';
+          return `
+            <div class="py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+              <div class="min-w-0">
+                <span class="font-mono text-slate-400 mr-2">${e.date}</span>
+                <span class="font-bold text-emerald-400 mr-2">${e.maxWeight} kg</span>
+                ${rLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${rLabel}</span>` : ''}
+                ${e.comment ? `<span class="block sm:inline sm:ml-2 text-xs text-amber-300/90 italic truncate">💬 ${e.comment}</span>` : ''}
+              </div>
+              <button type="button" onclick="openEditWorkout('${String(e.id).replace(/'/g, "\'")}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 shrink-0 transition" title="Editar">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
+
+      if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
         return;
       }
 
@@ -2300,8 +2433,13 @@
                 <span class="ml-2 px-2 py-0.5 text-[10px] rounded-full border ${fmtBadgeColor[fmt]}">${fmtLabel}</span>
                 <h3 class="font-bold text-sm sm:text-base text-white mt-0.5">${w.name}</h3>
               </div>
-              <div class="px-3 py-1 rounded-lg bg-slate-950 border border-slate-700 text-emerald-300 font-bold text-xs sm:text-sm">
-                ${w.result || '✓'}
+              <div class="flex items-center gap-1.5">
+                <div class="px-3 py-1 rounded-lg bg-slate-950 border border-slate-700 text-emerald-300 font-bold text-xs sm:text-sm">
+                  ${w.result || '✓'}
+                </div>
+                <button type="button" onclick="openEditWorkout('${String(w.id).replace(/'/g, "\'")}')" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 transition" title="Editar">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
               </div>
             </div>
             ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
@@ -2309,6 +2447,7 @@
           </div>
         `;
       }).join('');
+      lucide.createIcons();
     };
 
     // ==========================================
@@ -2445,14 +2584,20 @@
               <span class="ml-2 px-2 py-0.5 text-[10px] rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">${w.gymMeta?.skillName || 'Gymnastics'}</span>
               <h3 class="font-bold text-sm sm:text-base text-white mt-0.5">${w.name}</h3>
             </div>
-            <div class="px-3 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300 font-bold text-xs sm:text-sm">
-              ${w.result || '✓'}
+            <div class="flex items-center gap-1.5">
+              <div class="px-3 py-1 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300 font-bold text-xs sm:text-sm">
+                ${w.result || '✓'}
+              </div>
+              <button type="button" onclick="openEditWorkout('${String(w.id).replace(/'/g, "\'")}')" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 transition" title="Editar">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
           </div>
           ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
           ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
         </div>
       `).join('');
+      lucide.createIcons();
     };
 
     // ==========================================
@@ -2499,8 +2644,13 @@
                 ${repBadge}
                 <h3 class="font-bold text-sm sm:text-base text-white mt-0.5">${w.name}</h3>
               </div>
-              <div class="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold text-xs sm:text-sm">
-                ${w.result || '✓'}
+              <div class="flex items-center gap-1.5">
+                <div class="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold text-xs sm:text-sm">
+                  ${w.result || '✓'}
+                </div>
+                <button type="button" onclick="openEditWorkout('${String(w.id).replace(/'/g, "\'")}')" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/80 transition" title="Editar">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
               </div>
             </div>
             ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
@@ -2508,6 +2658,93 @@
           </div>
         `;
       }).join('');
+      lucide.createIcons();
+    };
+
+    // ==========================================
+    // EDITAR Y ELIMINAR ENTRENAMIENTO
+    // ==========================================
+    window.openEditWorkout = (id) => {
+      const w = workouts.find(item => String(item.id) === String(id));
+      if (!w) return;
+      document.getElementById('editId').value = w.id;
+      document.getElementById('editDate').value = (w.date || '').slice(0, 10);
+      const typeVal = (w.type || '').toLowerCase();
+      document.getElementById('editType').value = typeVal === 'strength' ? 'Strength' : (typeVal === 'gymnastics' || w.gymMeta?.isGym ? 'Gymnastics' : 'Metcon');
+      document.getElementById('editName').value = w.name || '';
+      document.getElementById('editResult').value = w.result || '';
+      document.getElementById('editRepsHint').value = (w.repBucket && ['1','2','3','4','5','6+'].includes(w.repBucket)) ? w.repBucket : '';
+      document.getElementById('editDesc').value = w.description || '';
+      document.getElementById('editComment').value = w.comment || '';
+      document.getElementById('editWorkoutModal').classList.remove('hidden');
+    };
+
+    window.closeEditModal = () => {
+      document.getElementById('editWorkoutModal').classList.add('hidden');
+    };
+
+    window.handleSaveEditedWorkout = async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const idx = workouts.findIndex(item => String(item.id) === String(id));
+      if (idx === -1) return;
+
+      const existing = workouts[idx];
+      const newType = document.getElementById('editType').value;
+      const repHint = document.getElementById('editRepsHint').value;
+
+      const updatedRaw = {
+        ...existing,
+        date: document.getElementById('editDate').value,
+        type: newType,
+        name: cleanTitle(document.getElementById('editName').value),
+        result: document.getElementById('editResult').value.trim(),
+        description: document.getElementById('editDesc').value.trim(),
+        comment: document.getElementById('editComment').value.trim()
+      };
+      if (repHint) {
+        updatedRaw.repBucket = repHint;
+      } else {
+        delete updatedRaw.repBucket;
+      }
+
+      const normalized = normalizeRecord(updatedRaw);
+      workouts[idx] = normalized;
+      localStorage.setItem('wod_local_cache', JSON.stringify(workouts));
+      refreshUI();
+      closeEditModal();
+
+      if (syncKey && syncKey.length >= 6) {
+        try {
+          await setDoc(doc(db, 'vaults', syncKey, 'workouts', String(normalized.id)), normalized);
+          showBanner('success', 'Actualizado', `${normalized.name} (${normalized.date})`);
+        } catch (err) {
+          showBanner('error', 'Guardado solo local', err.message);
+        }
+      } else {
+        showBanner('success', 'Actualizado en local', `${normalized.name} (${normalized.date})`);
+      }
+    };
+
+    window.handleDeleteWorkout = async () => {
+      const id = document.getElementById('editId').value;
+      const w = workouts.find(item => String(item.id) === String(id));
+      if (!w) return;
+      if (!confirm(`¿Eliminar "${w.name}" (${w.date})?`)) return;
+
+      workouts = workouts.filter(item => String(item.id) !== String(id));
+      localStorage.setItem('wod_local_cache', JSON.stringify(workouts));
+      refreshUI();
+      closeEditModal();
+
+      if (syncKey && syncKey.length >= 6) {
+        try {
+          await deleteDoc(doc(db, 'vaults', syncKey, 'workouts', String(id)));
+          showBanner('success', 'Eliminado', `${w.name} (${w.date})`);
+        } catch (err) {
+          showBanner('error', 'Error al borrar en nube', err.message);
+        }
+      }
     };
 
     // Inicializar estado

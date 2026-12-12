@@ -76,21 +76,22 @@
     </div>
 
     <!-- PESTAÑA 1: FUERZA -->
-    <section id="view-strength" class="space-y-6">
+    <section id="view-strength" class="space-y-5">
+      <!-- Selector de movimiento + Tarjeta de PR destacado -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-4">
           <div class="flex items-center justify-between mb-1.5">
             <label class="block text-xs font-medium text-slate-400">Selecciona movimiento de fuerza / halterofilia</label>
             <span id="strengthMovementCount" class="text-[11px] text-slate-500"></span>
           </div>
-          <select id="movementSelect" onchange="renderStrengthChart()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-emerald-500">
+          <select id="movementSelect" onchange="resetRepFilterAndRender()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-emerald-500">
             <option value="">Sube tu Excel de WodConnect para ver movimientos...</option>
           </select>
         </div>
 
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-center">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-400">Récord Personal (PR)</span>
+            <span class="text-xs font-medium text-slate-400">Récord seleccionado</span>
             <span id="prRepBadge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"></span>
           </div>
           <div class="flex items-baseline gap-2 mt-1">
@@ -100,15 +101,48 @@
         </div>
       </div>
 
-      <!-- Gráfico multi-serie por repeticiones -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <!-- Resumen rápido de mejores marcas por repetición + Filtro interactivo -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Mejores marcas por repeticiones (pulsa para filtrar)</h3>
+          </div>
+          <button id="clearRepFilterBtn" onclick="setRepFilter('ALL')" class="hidden text-xs font-medium text-emerald-400 hover:text-emerald-300 underline">
+            Mostrar todas las repeticiones
+          </button>
+        </div>
+        <div id="repBestCards" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5">
+          <p class="col-span-full text-xs text-slate-500">Selecciona un movimiento para ver sus récords por esquema de repeticiones.</p>
+        </div>
+      </div>
+
+      <!-- Gráfico multi-serie con controles de tiempo y altura -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-sm font-semibold text-slate-200">Progresión por esquema de repeticiones</h2>
-            <p class="text-[11px] text-slate-400">Pulsa en las etiquetas de colores para mostrar u ocultar cada categoría (1RM, 2 reps, 3 reps...)</p>
+            <h2 class="text-sm font-semibold text-slate-200">Progresión en el tiempo</h2>
+            <p id="chartSubtitle" class="text-[11px] text-slate-400">Mostrando todas las repeticiones · Histórico completo</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Selector de rango temporal -->
+            <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800" role="group" aria-label="Rango de tiempo">
+              <button type="button" onclick="setTimeRange('1Y')" id="range-1Y" class="range-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">1 año</button>
+              <button type="button" onclick="setTimeRange('2Y')" id="range-2Y" class="range-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">2 años</button>
+              <button type="button" onclick="setTimeRange('3Y')" id="range-3Y" class="range-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">3 años</button>
+              <button type="button" onclick="setTimeRange('ALL')" id="range-ALL" class="range-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">Desde el principio</button>
+            </div>
+
+            <!-- Selector de altura del gráfico -->
+            <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800" role="group" aria-label="Altura del gráfico">
+              <button type="button" onclick="setChartHeight('sm')" id="height-sm" class="height-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition" title="Altura compacta">Compacta</button>
+              <button type="button" onclick="setChartHeight('md')" id="height-md" class="height-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white transition" title="Altura estándar">Normal</button>
+              <button type="button" onclick="setChartHeight('lg')" id="height-lg" class="height-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition" title="Altura expandida">Alta</button>
+            </div>
           </div>
         </div>
-        <div class="relative h-72 sm:h-80 w-full">
+
+        <div id="chartContainer" class="relative h-80 w-full transition-all duration-200">
           <canvas id="strengthChart"></canvas>
         </div>
       </div>
@@ -273,20 +307,26 @@
       "metcon", "wod", "conditioning", "workout", "warm-up", "warmup", "skill", "accessory", "gymnastics", "endurance", "engine", "team wod", "partner wod"
     ]);
 
+    // Paleta de alto contraste sin tonos rojos/naranjas solapados
     const REP_SERIES_CONFIG = {
-      "1":     { label: "1RM (1 rep)",            color: "#10b981", order: 1 },
-      "2":     { label: "2 reps",                 color: "#38bdf8", order: 2 },
-      "3":     { label: "3 reps",                 color: "#a855f7", order: 3 },
-      "4":     { label: "4 reps",                 color: "#f59e0b", order: 4 },
-      "5":     { label: "5 reps",                 color: "#f43f5e", order: 5 },
-      "6+":    { label: "6+ reps",                color: "#fb923c", order: 6 },
-      "other": { label: "Otro / Sin especificar", color: "#94a3b8", order: 7 }
+      "1":     { label: "1RM (1 rep)",            short: "1RM",     color: "#10b981", order: 1 }, // Esmeralda
+      "2":     { label: "2 reps",                 short: "2 reps",  color: "#3b82f6", order: 2 }, // Azul royal
+      "3":     { label: "3 reps",                 short: "3 reps",  color: "#a855f7", order: 3 }, // Violeta
+      "4":     { label: "4 reps",                 short: "4 reps",  color: "#f59e0b", order: 4 }, // Ámbar dorado
+      "5":     { label: "5 reps",                 short: "5 reps",  color: "#ec4899", order: 5 }, // Magenta / Rosa vivo
+      "6+":    { label: "6+ reps",                short: "6+ reps", color: "#06b6d4", order: 6 }, // Cian eléctrico
+      "other": { label: "Otro / Sin especificar", short: "Otro",    color: "#94a3b8", order: 7 }  // Gris pizarra
     };
 
     let workouts = [];
     let syncKey = localStorage.getItem('wod_sync_key') || '';
     let unsubscribe = null;
     let chartInstance = null;
+
+    // Estado de filtros de vista de fuerza
+    let selectedTimeRange = 'ALL'; // '1Y' | '2Y' | '3Y' | 'ALL'
+    let selectedRepFilter = 'ALL'; // 'ALL' | '1' | '2' | '3' | '4' | '5' | '6+' | 'other'
+    let selectedChartHeight = 'md'; // 'sm' | 'md' | 'lg'
 
     lucide.createIcons();
     document.getElementById('newDate').valueAsDate = new Date();
@@ -298,6 +338,56 @@
         dropdown.classList.add('hidden');
       }
     });
+
+    // Controles de rango temporal, altura y filtro de repeticiones
+    window.setTimeRange = (range) => {
+      selectedTimeRange = range;
+      ['1Y', '2Y', '3Y', 'ALL'].forEach(r => {
+        const btn = document.getElementById(`range-${r}`);
+        if (r === range) {
+          btn.className = 'range-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition';
+        } else {
+          btn.className = 'range-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+        }
+      });
+      renderStrengthChart();
+    };
+
+    window.setChartHeight = (size) => {
+      selectedChartHeight = size;
+      const container = document.getElementById('chartContainer');
+      const heightClasses = {
+        sm: 'relative h-56 w-full transition-all duration-200',
+        md: 'relative h-80 w-full transition-all duration-200',
+        lg: 'relative h-[480px] w-full transition-all duration-200'
+      };
+      container.className = heightClasses[size] || heightClasses.md;
+
+      ['sm', 'md', 'lg'].forEach(s => {
+        const btn = document.getElementById(`height-${s}`);
+        if (s === size) {
+          btn.className = 'height-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white transition';
+        } else {
+          btn.className = 'height-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+        }
+      });
+      if (chartInstance) chartInstance.resize();
+    };
+
+    window.setRepFilter = (bucket) => {
+      // Si pulsa la misma tarjeta activa, vuelve a mostrar todas
+      if (selectedRepFilter === bucket && bucket !== 'ALL') {
+        selectedRepFilter = 'ALL';
+      } else {
+        selectedRepFilter = bucket;
+      }
+      renderStrengthChart();
+    };
+
+    window.resetRepFilterAndRender = () => {
+      selectedRepFilter = 'ALL';
+      renderStrengthChart();
+    };
 
     function bucketReps(repNum) {
       if (!repNum || isNaN(repNum)) return "other";
@@ -766,6 +856,17 @@
       }
     }
 
+    // Calcular fecha de corte según el botón elegido (1Y, 2Y, 3Y, ALL)
+    function getCutoffDateISO(range, latestDateISO) {
+      if (range === 'ALL') return '0000-01-01';
+      // Tomamos como referencia la fecha más reciente del historial (o hoy si es posterior)
+      const refStr = latestDateISO || new Date().toISOString().slice(0, 10);
+      const refDate = new Date(refStr + 'T00:00:00');
+      const years = range === '1Y' ? 1 : range === '2Y' ? 2 : 3;
+      refDate.setFullYear(refDate.getFullYear() - years);
+      return refDate.toISOString().slice(0, 10);
+    }
+
     window.renderStrengthChart = () => {
       const movement = document.getElementById('movementSelect').value;
       const canvas = document.getElementById('strengthChart');
@@ -773,16 +874,20 @@
       const ctx = canvas.getContext('2d');
       const repBadge = document.getElementById('prRepBadge');
       const pctRefLabel = document.getElementById('pctReferenceLabel');
+      const repCardsContainer = document.getElementById('repBestCards');
+      const clearFilterBtn = document.getElementById('clearRepFilterBtn');
+      const subtitleEl = document.getElementById('chartSubtitle');
 
-      const entries = workouts
+      const allEntries = workouts
         .filter(w => w.name === movement && typeof w.maxWeight === 'number' && !isNaN(w.maxWeight) && w.maxWeight > 0)
         .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
-      if (entries.length === 0) {
+      if (allEntries.length === 0) {
         document.getElementById('prValue').textContent = '--';
         document.getElementById('prDate').textContent = '';
         repBadge.classList.add('hidden');
         pctRefLabel.textContent = '';
+        repCardsContainer.innerHTML = '<p class="col-span-full text-xs text-slate-500">No hay datos de fuerza para este movimiento.</p>';
         if (chartInstance) {
           chartInstance.destroy();
           chartInstance = null;
@@ -790,18 +895,76 @@
         return;
       }
 
-      const oneRmEntries = entries.filter(e => e.repBucket === "1");
-      const prPool = oneRmEntries.length > 0 ? oneRmEntries : entries;
-      const prEntry = prPool.reduce((best, cur) => (cur.maxWeight > best.maxWeight ? cur : best), prPool[0]);
+      // 1. Calcular mejores marcas históricas por cada bucket de repeticiones (sobre todo el historial del movimiento)
+      const bestByBucket = {};
+      allEntries.forEach(entry => {
+        const b = entry.repBucket || 'other';
+        if (!bestByBucket[b] || entry.maxWeight > bestByBucket[b].maxWeight) {
+          bestByBucket[b] = entry;
+        }
+      });
+
+      const availableBuckets = Object.keys(bestByBucket)
+        .sort((a, b) => (REP_SERIES_CONFIG[a]?.order || 99) - (REP_SERIES_CONFIG[b]?.order || 99));
+
+      // Si el filtro activo ya no existe en este movimiento, resetear a ALL
+      if (selectedRepFilter !== 'ALL' && !bestByBucket[selectedRepFilter]) {
+        selectedRepFilter = 'ALL';
+      }
+
+      clearFilterBtn.classList.toggle('hidden', selectedRepFilter === 'ALL');
+
+      // Pintar las tarjetas rápidas de mejores marcas por repetición
+      repCardsContainer.innerHTML = availableBuckets.map(bucket => {
+        const cfg = REP_SERIES_CONFIG[bucket] || REP_SERIES_CONFIG.other;
+        const best = bestByBucket[bucket];
+        const isActive = selectedRepFilter === bucket;
+        const borderStyle = isActive
+          ? `border-color: ${cfg.color}; background-color: rgba(15, 23, 42, 0.95); box-shadow: 0 0 0 1px ${cfg.color};`
+          : '';
+        return `
+          <button
+            type="button"
+            onclick="setRepFilter('${bucket}')"
+            style="${borderStyle}"
+            class="text-left p-2.5 rounded-xl border border-slate-800 bg-slate-950/80 hover:border-slate-600 transition flex flex-col justify-between"
+          >
+            <div class="flex items-center justify-between gap-1">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${cfg.color};"></span>
+                ${cfg.short}
+              </span>
+              ${isActive ? '<span class="text-[9px] uppercase tracking-wider text-emerald-400 font-bold">Filtro</span>' : ''}
+            </div>
+            <div class="mt-1.5">
+              <div class="text-base font-extrabold text-white">${best.maxWeight} kg</div>
+              <div class="text-[10px] text-slate-400">${best.date}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // 2. Determinar el Récord destacado y base de porcentajes (si hay filtro de reps activo, usa el récord de esas reps)
+      let prEntry;
+      if (selectedRepFilter !== 'ALL' && bestByBucket[selectedRepFilter]) {
+        prEntry = bestByBucket[selectedRepFilter];
+      } else if (bestByBucket['1']) {
+        prEntry = bestByBucket['1'];
+      } else {
+        prEntry = allEntries.reduce((best, cur) => (cur.maxWeight > best.maxWeight ? cur : best), allEntries[0]);
+      }
 
       document.getElementById('prValue').textContent = `${prEntry.maxWeight} kg`;
       document.getElementById('prDate').textContent = `(${prEntry.date})`;
 
-      const prBucketLabel = (REP_SERIES_CONFIG[prEntry.repBucket] || REP_SERIES_CONFIG.other).label;
-      repBadge.textContent = prBucketLabel;
+      const prBucketCfg = REP_SERIES_CONFIG[prEntry.repBucket] || REP_SERIES_CONFIG.other;
+      repBadge.textContent = prBucketCfg.label;
+      repBadge.style.borderColor = prBucketCfg.color;
+      repBadge.style.color = prBucketCfg.color;
       repBadge.classList.remove('hidden');
-      pctRefLabel.textContent = `Calculados sobre ${prEntry.maxWeight} kg (${prBucketLabel})`;
+      pctRefLabel.textContent = `Calculados sobre ${prEntry.maxWeight} kg (${prBucketCfg.label})`;
 
+      // Tabla de porcentajes
       const pcts = [95, 90, 85, 80, 75, 70, 65, 60, 50];
       document.getElementById('percentagesGrid').innerHTML = pcts.map(p => {
         const kg = Math.round((prEntry.maxWeight * (p / 100)) * 2) / 2;
@@ -813,18 +976,32 @@
         `;
       }).join('');
 
-      const uniqueDates = [...new Set(entries.map(e => e.date || 'Sin fecha'))].sort();
-      const bucketsPresent = [...new Set(entries.map(e => e.repBucket || "other"))]
-        .sort((a, b) => (REP_SERIES_CONFIG[a]?.order || 99) - (REP_SERIES_CONFIG[b]?.order || 99));
+      // 3. Filtrar entradas por rango temporal y por repeticiones para dibujar el gráfico
+      const latestDate = allEntries[allEntries.length - 1].date;
+      const cutoffISO = getCutoffDateISO(selectedTimeRange, latestDate);
 
-      // Usar arrays planos de números/null para garantizar compatibilidad total con Chart.js v4
-      const datasets = bucketsPresent.map(bucket => {
+      const visibleEntries = allEntries.filter(e => {
+        if ((e.date || '') < cutoffISO) return false;
+        if (selectedRepFilter !== 'ALL' && (e.repBucket || 'other') !== selectedRepFilter) return false;
+        return true;
+      });
+
+      const rangeNames = { '1Y': 'Último año', '2Y': 'Últimos 2 años', '3Y': 'Últimos 3 años', 'ALL': 'Desde el principio' };
+      const repFilterName = selectedRepFilter === 'ALL' ? 'Todas las repeticiones' : (REP_SERIES_CONFIG[selectedRepFilter]?.label || '');
+      subtitleEl.textContent = `${repFilterName} · ${rangeNames[selectedTimeRange]} (${visibleEntries.length} sesiones)`;
+
+      const uniqueDates = [...new Set(visibleEntries.map(e => e.date || 'Sin fecha'))].sort();
+      const bucketsToPlot = selectedRepFilter === 'ALL'
+        ? [...new Set(visibleEntries.map(e => e.repBucket || 'other'))].sort((a, b) => (REP_SERIES_CONFIG[a]?.order || 99) - (REP_SERIES_CONFIG[b]?.order || 99))
+        : [selectedRepFilter];
+
+      const datasets = bucketsToPlot.map(bucket => {
         const cfg = REP_SERIES_CONFIG[bucket] || REP_SERIES_CONFIG.other;
         const values = [];
         const metaDetails = [];
 
         uniqueDates.forEach(dateStr => {
-          const dayMatches = entries.filter(e => (e.date || 'Sin fecha') === dateStr && (e.repBucket || "other") === bucket);
+          const dayMatches = visibleEntries.filter(e => (e.date || 'Sin fecha') === dateStr && (e.repBucket || 'other') === bucket);
           if (dayMatches.length === 0) {
             values.push(null);
             metaDetails.push(null);

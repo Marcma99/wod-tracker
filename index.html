@@ -47,7 +47,7 @@
     </div>
   </header>
 
-  <!-- Banner de feedback / estado de subida -->
+  <!-- Banner de feedback / estado -->
   <div id="statusBanner" class="hidden max-w-6xl mx-auto px-4 pt-4">
     <div id="statusBannerBox" class="p-3.5 rounded-xl border text-sm flex items-start justify-between gap-3">
       <div class="flex items-start gap-2.5">
@@ -79,7 +79,10 @@
     <section id="view-strength" class="space-y-6">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="md:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <label class="block text-xs font-medium text-slate-400 mb-1.5">Selecciona movimiento de fuerza</label>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-medium text-slate-400">Selecciona movimiento de fuerza / halterofilia</label>
+            <span id="strengthMovementCount" class="text-[11px] text-slate-500"></span>
+          </div>
           <select id="movementSelect" onchange="renderStrengthChart()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-emerald-500">
             <option value="">Sube tu Excel de WodConnect para ver movimientos...</option>
           </select>
@@ -114,7 +117,7 @@
     <!-- PESTAÑA 2: HISTORIAL -->
     <section id="view-history" class="hidden space-y-4">
       <div class="flex flex-col sm:flex-row gap-3">
-        <input type="text" id="searchInput" oninput="renderHistory()" placeholder="Buscar por WOD, movimiento o comentario..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+        <input type="text" id="searchInput" oninput="renderHistory()" placeholder="Buscar en tus 3 años (ej: Karen, Clean, rowing, nombre de WOD...)" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
         <select id="typeFilter" onchange="renderHistory()" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm">
           <option value="ALL">Todos los tipos</option>
           <option value="Strength">Strength (Fuerza)</option>
@@ -162,7 +165,6 @@
             placeholder="Empieza a escribir (ej: Clean, Back squat, Push press, Fran...)"
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500"
           />
-          <!-- Desplegable custom de autocompletado -->
           <div id="autocompleteDropdown" class="hidden absolute z-40 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-slate-900 border border-slate-700 rounded-xl shadow-2xl divide-y divide-slate-800/70"></div>
         </div>
 
@@ -176,7 +178,7 @@
         </div>
         <div>
           <label class="block text-xs text-slate-400 mb-1">Comentario / Sensaciones</label>
-          <input type="text" id="newComment" placeholder="Ej: Buena velocidad de barra" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+          <input type="text" id="newComment" placeholder="Ej: Buena velocidad de barra" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white transition">
           Guardar entrenamiento
@@ -219,7 +221,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // Diccionario estándar de movimientos de halterofilia, fuerza, gimnásticos y benchmarks
     const STANDARD_MOVEMENTS = {
       Strength: [
         "Back squat", "Front squat", "Overhead squat", "Box squat",
@@ -242,6 +243,11 @@
       ]
     };
 
+    // Nombres genéricos que WodConnect pone cuando un WOD no tiene título propio
+    const GENERIC_WOD_NAMES = new Set([
+      "metcon", "wod", "conditioning", "workout", "warm-up", "warmup", "skill", "accessory", "gymnastics", "endurance", "engine", "team wod", "partner wod"
+    ]);
+
     let workouts = [];
     let syncKey = localStorage.getItem('wod_sync_key') || '';
     let unsubscribe = null;
@@ -250,7 +256,6 @@
     lucide.createIcons();
     document.getElementById('newDate').valueAsDate = new Date();
 
-    // Cerrar desplegable de autocompletado al hacer clic fuera
     document.addEventListener('click', (e) => {
       const dropdown = document.getElementById('autocompleteDropdown');
       const input = document.getElementById('newName');
@@ -259,31 +264,86 @@
       }
     });
 
-    // Construir lista inteligente de sugerencias combinando historial propio + estándar
+    // Función mejorada para limpiar y recalcular peso real de fuerza (evita 600 reps / 600 m / Metcons genéricos)
+    function computeCleanStrengthWeight(w) {
+      const nameClean = (w.name || '').trim().toLowerCase();
+      const typeClean = (w.type || '').trim().toLowerCase();
+      const resStr = String(w.result || '').trim().toLowerCase();
+
+      if (!resStr) return null;
+      // Si el nombre es genérico ("Metcon", "WOD", etc.), nunca es un movimiento concreto de fuerza
+      if (GENERIC_WOD_NAMES.has(nameClean)) return null;
+
+      // Si el resultado tiene formato tiempo (12:30), rondas (5+12), reps, calorías o metros, no es levantamiento
+      if (resStr.includes(':') && !resStr.includes('kg') && !resStr.includes('lb')) return null;
+      if (/\b(reps?|rds?|rounds?|cal|calories|meters?|points?|pts)\b/.test(resStr)) return null;
+      if (/^\d+\s*\+\s*\d+/.test(resStr)) return null; // Ej: "6 + 14" (AMRAP)
+
+      const hasExplicitWeightUnit = /\b(kg|kgs|lb|lbs)\b/.test(resStr);
+      const isStrengthType = typeClean === 'strength' || typeClean === 'weightlifting';
+
+      // Solo aceptamos el número si trae "kg/lb" explícito O si el tipo del entrenamiento en WodConnect es Strength
+      if (!hasExplicitWeightUnit && !isStrengthType) return null;
+
+      const nums = resStr.match(/\d+(?:[.,]\d+)?/g);
+      if (!nums) return null;
+
+      // Filtrar valores realistas de barra/mancuerna (entre 1 kg y 350 kg)
+      const values = nums
+        .map(n => parseFloat(n.replace(',', '.')))
+        .filter(n => !isNaN(n) && n >= 1 && n <= 350);
+
+      if (values.length === 0) return null;
+      let maxVal = Math.max(...values);
+      if (/\b(lb|lbs)\b/.test(resStr)) {
+        maxVal = Math.round(maxVal * 0.453592 * 10) / 10;
+      }
+      return maxVal <= 350 ? maxVal : null;
+    }
+
+    // Si el nombre viene como "Metcon", intentar rescatar si en la descripción menciona un benchmark conocido
+    function enrichWorkoutName(rawName, description) {
+      const clean = (rawName || '').trim();
+      if (!GENERIC_WOD_NAMES.has(clean.toLowerCase()) || !description) return clean;
+
+      const firstLines = description.split('\n').slice(0, 2).join(' ').toLowerCase();
+      const foundBenchmark = STANDARD_MOVEMENTS.Metcon.find(b => {
+        const regex = new RegExp(`\\b${b.toLowerCase()}\\b`);
+        return regex.test(firstLines);
+      });
+      return foundBenchmark ? `${foundBenchmark} (Metcon)` : clean;
+    }
+
+    function normalizeRecord(raw) {
+      const name = enrichWorkoutName(raw.name, raw.description);
+      const updated = { ...raw, name };
+      updated.maxWeight = computeCleanStrengthWeight(updated);
+      return updated;
+    }
+
+    // Autocompletado inteligente
     function getAutocompletePool() {
       const selectedType = document.getElementById('newType').value;
       const historyCounts = {};
 
       workouts.forEach(w => {
         if (!w.name) return;
-        // Para Metcon en historial, solo incluimos si tiene peso o coincide con benchmarks conocidos para no ensuciar con WODs únicos del día
-        const isKnownBenchmark = STANDARD_MOVEMENTS.Metcon.some(b => b.toLowerCase() === w.name.trim().toLowerCase());
+        const clean = w.name.trim();
+        if (GENERIC_WOD_NAMES.has(clean.toLowerCase())) return;
+        const isKnownBenchmark = STANDARD_MOVEMENTS.Metcon.some(b => b.toLowerCase() === clean.toLowerCase());
         const isStrengthOrGym = (w.type || '').toLowerCase() === 'strength' || (w.type || '').toLowerCase() === 'gymnastics' || (w.maxWeight && w.maxWeight > 0);
         if (isStrengthOrGym || isKnownBenchmark) {
-          historyCounts[w.name.trim()] = (historyCounts[w.name.trim()] || 0) + 1;
+          historyCounts[clean] = (historyCounts[clean] || 0) + 1;
         }
       });
 
       const pool = new Map();
-
-      // 1. Añadir primero los del historial propio (tienen prioridad para mantener el nombre exacto de WodConnect)
       Object.entries(historyCounts)
         .sort((a, b) => b[1] - a[1])
         .forEach(([name, count]) => {
           pool.set(name.toLowerCase(), { name, source: 'history', count });
         });
 
-      // 2. Añadir los estándar de la categoría seleccionada (y luego el resto si no están duplicados)
       const orderedCategories = selectedType === 'Metcon'
         ? ['Metcon', 'Strength', 'Gymnastics']
         : selectedType === 'Gymnastics'
@@ -301,9 +361,7 @@
       return Array.from(pool.values());
     }
 
-    window.updateAutocompleteSuggestions = () => {
-      handleNameInput();
-    };
+    window.updateAutocompleteSuggestions = () => handleNameInput();
 
     window.handleNameInput = () => {
       const input = document.getElementById('newName');
@@ -312,7 +370,6 @@
       const query = input.value.trim().toLowerCase();
       const pool = getAutocompletePool();
 
-      // Comprobar si coincide exactamente con alguno del historial
       const exactHistory = pool.find(item => item.source === 'history' && item.name.toLowerCase() === query);
       badge.classList.toggle('hidden', !exactHistory);
 
@@ -347,7 +404,6 @@
       document.getElementById('newResult').focus();
     };
 
-    // Banner helper
     window.showBanner = (type, title, msg) => {
       const banner = document.getElementById('statusBanner');
       const box = document.getElementById('statusBannerBox');
@@ -372,7 +428,6 @@
 
     window.hideBanner = () => document.getElementById('statusBanner').classList.add('hidden');
 
-    // Sync Key management
     window.openSyncModal = () => {
       document.getElementById('syncKeyInput').value = syncKey;
       document.getElementById('syncModal').classList.remove('hidden');
@@ -399,7 +454,7 @@
         document.getElementById('syncKeyLabel').textContent = 'Sin clave';
         const cached = localStorage.getItem('wod_local_cache');
         if (cached) {
-          workouts = JSON.parse(cached);
+          workouts = JSON.parse(cached).map(normalizeRecord);
           refreshUI();
         }
         return;
@@ -410,18 +465,18 @@
 
       const colRef = collection(db, 'vaults', syncKey, 'workouts');
       unsubscribe = onSnapshot(colRef, (snapshot) => {
-        workouts = snapshot.docs.map(d => d.data());
+        // Aplicar limpieza automática de pesos y nombres al cargar desde Firestore
+        workouts = snapshot.docs.map(d => normalizeRecord(d.data()));
         localStorage.setItem('wod_local_cache', JSON.stringify(workouts));
         document.getElementById('syncStatusText').textContent = `Nube activa · ${workouts.length} entrenamientos`;
         refreshUI();
       }, (err) => {
         console.error('Firestore error:', err);
         document.getElementById('syncStatusText').textContent = 'Error de conexión (modo local)';
-        showBanner('error', 'Error de permisos en Firebase', `Detalle: ${err.message}. Asegúrate de haber publicado las reglas en Firestore y usar una clave de >= 6 caracteres.`);
+        showBanner('error', 'Error de permisos en Firebase', `Detalle: ${err.message}.`);
       });
     }
 
-    // Parseo de fechas DD/MM/YYYY o YYYY-MM-DD
     function parseDateValue(raw) {
       if (!raw) return '1970-01-01';
       if (typeof raw === 'number') {
@@ -432,20 +487,6 @@
       const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
       if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
       return str.slice(0, 10);
-    }
-
-    // Extraer peso máximo de cadenas como "47.5, 47.5, 47.5, 47.5 kg" o "135 lbs"
-    function extractMaxWeight(resultStr) {
-      if (!resultStr) return null;
-      const str = String(resultStr).toLowerCase();
-      if (str.includes(':') && !str.includes('kg') && !str.includes('lb')) return null;
-      const nums = str.match(/\d+(?:[.,]\d+)?/g);
-      if (!nums) return null;
-      const values = nums.map(n => parseFloat(n.replace(',', '.'))).filter(n => !isNaN(n) && n > 0 && n < 600);
-      if (values.length === 0) return null;
-      let maxVal = Math.max(...values);
-      if (str.includes('lb')) maxVal = Math.round(maxVal * 0.453592 * 10) / 10;
-      return maxVal;
     }
 
     // Lector de archivos Excel / CSV / HTML-XLS de WodConnect
@@ -470,7 +511,7 @@
         }
 
         if (!rows || rows.length === 0) {
-          showBanner('error', 'No se encontraron filas en el archivo', 'El archivo parece estar vacío o tener un formato no estándar. Prueba a abrirlo en Excel y guardarlo como .xlsx o .csv.');
+          showBanner('error', 'No se encontraron filas en el archivo', 'El archivo parece estar vacío.');
           e.target.value = '';
           return;
         }
@@ -482,9 +523,9 @@
             return key ? r[key] : '';
           };
 
-          const name = String(getCol(['workout name', 'workout', 'name', 'movimiento', 'ejercicio'])).trim();
+          const rawName = String(getCol(['workout name', 'workout', 'name', 'movimiento', 'ejercicio'])).trim();
           const rawDate = getCol(['happened at', 'date', 'fecha']);
-          if (!name && !rawDate) return;
+          if (!rawName && !rawDate) return;
 
           const idRaw = String(getCol(['id'])).trim();
           const dateISO = parseDateValue(rawDate);
@@ -493,24 +534,22 @@
           const description = String(getCol(['workout description', 'description', 'descripcion'])).trim();
           const comment = String(getCol(['comment', 'notes', 'comentarios', 'notas'])).trim();
 
-          const id = idRaw || `${dateISO}_${name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}_${idx}`;
-          const maxWeight = extractMaxWeight(result);
+          const id = idRaw || `${dateISO}_${rawName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}_${idx}`;
 
-          parsed.push({
+          parsed.push(normalizeRecord({
             id,
             date: dateISO,
-            name: name || 'Entrenamiento sin nombre',
+            name: rawName || 'Entrenamiento sin nombre',
             type,
             result,
             description,
-            comment,
-            maxWeight
-          });
+            comment
+          }));
         });
 
         if (parsed.length === 0) {
           const detectedCols = Object.keys(rows[0]).join(', ');
-          showBanner('error', 'Columnas no reconocidas', `Se leyeron ${rows.length} filas, pero no coinciden con WodConnect. Columnas detectadas: ${detectedCols}`);
+          showBanner('error', 'Columnas no reconocidas', `Columnas detectadas: ${detectedCols}`);
           e.target.value = '';
           return;
         }
@@ -522,7 +561,7 @@
         refreshUI();
 
         if (!syncKey || syncKey.length < 6) {
-          showBanner('success', `¡${parsed.length} entrenamientos cargados en pantalla!`, 'Configura ahora tu Clave Sync arriba a la derecha para subirlos a tu nube de Firebase y verlos en el móvil.');
+          showBanner('success', `¡${parsed.length} entrenamientos cargados en pantalla!`, 'Configura ahora tu Clave Sync arriba a la derecha para subirlos a Firebase.');
           openSyncModal();
         } else {
           showBanner('info', `Subiendo ${parsed.length} entrenamientos a Firebase...`, 'Guardando en la nube por lotes...');
@@ -545,7 +584,7 @@
       }
     });
 
-    // Añadir entrenamiento manual con normalización automática de mayúsculas/nombre existente
+    // Añadir entrenamiento manual
     window.handleAddWorkout = async (e) => {
       e.preventDefault();
       const date = document.getElementById('newDate').value;
@@ -555,23 +594,19 @@
       const description = document.getElementById('newDesc').value.trim();
       const comment = document.getElementById('newComment').value.trim();
 
-      // Si existe en el pool (historial o estándar) con distinta capitalización, unificar automáticamente
       const pool = getAutocompletePool();
       const canonical = pool.find(item => item.name.toLowerCase() === name.toLowerCase());
-      if (canonical) {
-        name = canonical.name;
-      }
+      if (canonical) name = canonical.name;
 
-      const item = {
+      const item = normalizeRecord({
         id: `manual_${Date.now()}`,
         date,
         type,
         name,
         result,
         description,
-        comment,
-        maxWeight: extractMaxWeight(result)
-      };
+        comment
+      });
 
       workouts.push(item);
       localStorage.setItem('wod_local_cache', JSON.stringify(workouts));
@@ -593,7 +628,6 @@
       switchTab('strength');
     };
 
-    // Exportar backup JSON
     window.exportData = () => {
       const blob = new Blob([JSON.stringify(workouts, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -604,7 +638,6 @@
       URL.revokeObjectURL(url);
     };
 
-    // UI Rendering
     window.switchTab = (tab) => {
       ['strength', 'history', 'add'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
@@ -631,12 +664,14 @@
 
       const counts = {};
       workouts.forEach(w => {
-        if (w.maxWeight && w.maxWeight > 0) {
+        if (w.maxWeight && w.maxWeight > 0 && !GENERIC_WOD_NAMES.has((w.name || '').trim().toLowerCase())) {
           counts[w.name] = (counts[w.name] || 0) + 1;
         }
       });
 
       const sortedNames = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+      document.getElementById('strengthMovementCount').textContent = sortedNames.length ? `${sortedNames.length} movimientos detectados` : '';
+
       if (sortedNames.length === 0) {
         select.innerHTML = '<option value="">No hay levantamientos con peso registrados aún</option>';
         return;

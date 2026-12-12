@@ -14,41 +14,50 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
 
-  <!-- Barra superior -->
-  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
-    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="bg-emerald-500/20 text-emerald-400 p-2 rounded-xl border border-emerald-500/30">
-          <i data-lucide="dumbbell" class="w-5 h-5"></i>
+  <!-- Barra superior fija con acceso directo a "+ Añadir Entreno" -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 sm:px-4 py-2.5">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Logo y estado -->
+      <div class="flex items-center gap-2">
+        <div class="bg-emerald-500/20 text-emerald-400 p-1.5 sm:p-2 rounded-xl border border-emerald-500/30">
+          <i data-lucide="dumbbell" class="w-4 h-4 sm:w-5 sm:h-5"></i>
         </div>
         <div>
-          <h1 class="font-bold text-base sm:text-lg leading-tight">WodConnect Tracker</h1>
-          <p id="syncStatusText" class="text-xs text-slate-400">Conectando...</p>
+          <h1 class="font-bold text-sm sm:text-lg leading-tight">WodConnect Tracker</h1>
+          <p id="syncStatusText" class="text-[11px] sm:text-xs text-slate-400">Conectando...</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <!-- Selector de idioma ES / FI / EN -->
-        <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-700" role="group" aria-label="Language">
-          <button type="button" onclick="setLanguage('es')" id="lang-es" class="lang-btn px-2 py-1 rounded-md text-[11px] font-bold bg-emerald-600 text-white transition">ES</button>
-          <button type="button" onclick="setLanguage('fi')" id="lang-fi" class="lang-btn px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white transition">FI</button>
-          <button type="button" onclick="setLanguage('en')" id="lang-en" class="lang-btn px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white transition">EN</button>
-        </div>
-
-        <button onclick="openSyncModal()" id="syncKeyBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1.5 transition">
-          <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
-          <span id="syncKeyLabel">Clave Sync</span>
+      <!-- Botones de acción siempre visibles -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <!-- Botón principal fijo: Añadir Entreno -->
+        <button onclick="switchTab('add')" id="tab-add" class="tab-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1 transition shadow-sm">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span data-i18n="tabAddShort" class="sm:hidden">Entreno</span>
+          <span data-i18n="tabAdd" class="hidden sm:inline">Añadir Entreno</span>
         </button>
 
-        <label class="cursor-pointer px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 transition shadow-sm">
-          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-          <span data-i18n="uploadBtn">Subir Excel / CSV</span>
+        <!-- Selector de idioma ES / FI / EN -->
+        <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-700" role="group" aria-label="Language">
+          <button type="button" onclick="setLanguage('es')" id="lang-es" class="lang-btn px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold bg-emerald-600 text-white transition">ES</button>
+          <button type="button" onclick="setLanguage('fi')" id="lang-fi" class="lang-btn px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold text-slate-400 hover:text-white transition">FI</button>
+          <button type="button" onclick="setLanguage('en')" id="lang-en" class="lang-btn px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold text-slate-400 hover:text-white transition">EN</button>
+        </div>
+
+        <button onclick="openSyncModal()" id="syncKeyBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1.5 transition" title="Clave Sync">
+          <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span id="syncKeyLabel" class="hidden md:inline">Clave Sync</span>
+        </button>
+
+        <label class="cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 transition" title="Subir Excel / CSV">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span data-i18n="uploadBtn" class="hidden sm:inline">Subir Excel</span>
           <input type="file" id="fileInput" class="hidden" accept=".xlsx,.xls,.csv,.tsv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
         </label>
 
-        <button onclick="exportData()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1.5 transition" title="Backup JSON">
+        <button onclick="exportData()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1.5 transition" title="Backup JSON">
           <i data-lucide="download" class="w-3.5 h-3.5 text-sky-400"></i>
-          <span class="hidden sm:inline">Backup</span>
+          <span class="hidden md:inline">Backup</span>
         </button>
       </div>
     </div>
@@ -68,23 +77,20 @@
     </div>
   </div>
 
-  <!-- Navegación por pestañas -->
-  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
-    <div class="flex gap-2 border-b border-slate-800 pb-2 overflow-x-auto">
-      <button onclick="switchTab('strength')" id="tab-strength" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white transition whitespace-nowrap">
-        <span data-i18n="tabStrength">Evolución de Fuerza</span>
+  <!-- Navegación por pestañas (4 vistas limpias sin scroll lateral en móvil) -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-6">
+    <div class="grid grid-cols-4 sm:flex gap-1.5 sm:gap-2 border-b border-slate-800 pb-2">
+      <button onclick="switchTab('strength')" id="tab-strength" class="tab-btn px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white transition text-center truncate">
+        <span data-i18n="tabStrength">Fuerza</span>
       </button>
-      <button onclick="switchTab('wods')" id="tab-wods" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition whitespace-nowrap">
+      <button onclick="switchTab('wods')" id="tab-wods" class="tab-btn px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition text-center truncate">
         <span data-i18n="tabWods">WODs</span> (<span id="wodTabCount">0</span>)
       </button>
-      <button onclick="switchTab('gymnastics')" id="tab-gymnastics" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition whitespace-nowrap">
+      <button onclick="switchTab('gymnastics')" id="tab-gymnastics" class="tab-btn px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition text-center truncate">
         <span data-i18n="tabGym">Gymnastics</span> (<span id="gymTabCount">0</span>)
       </button>
-      <button onclick="switchTab('history')" id="tab-history" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition whitespace-nowrap">
+      <button onclick="switchTab('history')" id="tab-history" class="tab-btn px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition text-center truncate">
         <span data-i18n="tabHistory">Historial</span> (<span id="totalCount">0</span>)
-      </button>
-      <button onclick="switchTab('add')" id="tab-add" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition whitespace-nowrap">
-        <span data-i18n="tabAdd">+ Añadir Entreno</span>
       </button>
     </div>
 
@@ -259,10 +265,10 @@
     <!-- ========================================== -->
     <!-- PESTAÑA 5: AÑADIR ENTRENO                  -->
     <!-- ========================================== -->
-    <section id="view-add" class="hidden max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+    <section id="view-add" class="hidden max-w-xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h2 data-i18n="addTitle" class="text-base font-bold">Registrar nuevo entrenamiento</h2>
-        <span data-i18n="autocompleteBadge" class="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">Catálogo completo activo</span>
+        <span data-i18n="autocompleteBadge" class="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">Catálogo CrossFit completo</span>
       </div>
 
       <form id="addWorkoutForm" onsubmit="handleAddWorkout(event)" class="space-y-3.5">
@@ -373,12 +379,13 @@
     // ==========================================
     const I18N = {
       es: {
-        uploadBtn: "Subir Excel / CSV",
-        tabStrength: "Evolución de Fuerza",
+        uploadBtn: "Subir Excel",
+        tabStrength: "Fuerza",
         tabWods: "WODs",
         tabGym: "Gymnastics",
         tabHistory: "Historial",
-        tabAdd: "+ Añadir Entreno",
+        tabAdd: "Añadir Entreno",
+        tabAddShort: "Entreno",
         selectStrengthLabel: "Selecciona movimiento de fuerza / halterofilia",
         selectedPrLabel: "Récord seleccionado",
         bestByRepsTitle: "Mejores marcas por repeticiones (pulsa para filtrar)",
@@ -420,8 +427,8 @@
         syncModalDesc: "Escribe una palabra clave secreta de al menos 6 caracteres (ej: marc-wod-2026). Úsala en PC y móvil para sincronizar tus entrenamientos en Firebase.",
         cancelBtn: "Cancelar",
         saveBtn: "Guardar clave",
-        cloudActive: "Nube activa · {n} entrenamientos",
-        noKeyWarn: "⚠️ Configura tu Clave Sync para guardar",
+        cloudActive: "Nube activa · {n} entrenos",
+        noKeyWarn: "⚠️ Configura tu Clave Sync",
         noKeyLabel: "Sin clave",
         sessionsWord: "sesiones",
         noStrengthData: "No hay sesiones registradas aún para este movimiento (aparecerá su curva en cuanto subas tu primera marca).",
@@ -433,12 +440,13 @@
         repLabels: { "1": "1RM (1 rep)", "2": "2 reps", "3": "3 reps", "4": "4 reps", "5": "5 reps", "6+": "6+ reps", "other": "Otro / Sin especificar" }
       },
       fi: {
-        uploadBtn: "Lataa Excel / CSV",
-        tabStrength: "Voimakehitys",
+        uploadBtn: "Lataa Excel",
+        tabStrength: "Voima",
         tabWods: "WODit",
         tabGym: "Gymnastics",
         tabHistory: "Historia",
-        tabAdd: "+ Lisää treeni",
+        tabAdd: "Lisää treeni",
+        tabAddShort: "Treeni",
         selectStrengthLabel: "Valitse voima- tai painonnostoliike",
         selectedPrLabel: "Valittu ennätys (PR)",
         bestByRepsTitle: "Parhaat tulokset toistoittain (klikkaa suodattaaksesi)",
@@ -480,8 +488,8 @@
         syncModalDesc: "Kirjoita vähintään 6 merkin salainen avain (esim. marc-wod-2026). Käytä samaa avainta tietokoneella ja puhelimessa.",
         cancelBtn: "Peruuta",
         saveBtn: "Tallenna avain",
-        cloudActive: "Pilvi aktiivinen · {n} harjoitusta",
-        noKeyWarn: "⚠️ Aseta Synkronointiavain tallentaaksesi",
+        cloudActive: "Pilvi aktiivinen · {n} treeniä",
+        noKeyWarn: "⚠️ Aseta Synkronointiavain",
         noKeyLabel: "Ei avainta",
         sessionsWord: "treeniä",
         noStrengthData: "Ei vielä kirjattuja tuloksia tälle liikkeelle (käyrä ilmestyy heti ensimmäisen tuloksen jälkeen).",
@@ -493,12 +501,13 @@
         repLabels: { "1": "1RM (1 toisto)", "2": "2 toistoa", "3": "3 toistoa", "4": "4 toistoa", "5": "5 toistoa", "6+": "6+ toistoa", "other": "Muu / Ei määritelty" }
       },
       en: {
-        uploadBtn: "Upload Excel / CSV",
-        tabStrength: "Strength Progress",
+        uploadBtn: "Upload Excel",
+        tabStrength: "Strength",
         tabWods: "WODs",
         tabGym: "Gymnastics",
         tabHistory: "History",
-        tabAdd: "+ Add Workout",
+        tabAdd: "Add Workout",
+        tabAddShort: "Workout",
         selectStrengthLabel: "Select strength / weightlifting movement",
         selectedPrLabel: "Selected Record (PR)",
         bestByRepsTitle: "Best lifts by rep scheme (click to filter)",
@@ -541,7 +550,7 @@
         cancelBtn: "Cancel",
         saveBtn: "Save key",
         cloudActive: "Cloud active · {n} workouts",
-        noKeyWarn: "⚠️ Set your Sync Key to save",
+        noKeyWarn: "⚠️ Set your Sync Key",
         noKeyLabel: "No key",
         sessionsWord: "sessions",
         noStrengthData: "No weight entries logged for this movement yet (the curve will appear once you log your first result).",
@@ -573,8 +582,8 @@
         const btn = document.getElementById(`lang-${l}`);
         if (btn) {
           btn.className = l === lang
-            ? 'lang-btn px-2 py-1 rounded-md text-[11px] font-bold bg-emerald-600 text-white transition'
-            : 'lang-btn px-2 py-1 rounded-md text-[11px] font-semibold text-slate-400 hover:text-white transition';
+            ? 'lang-btn px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-bold bg-emerald-600 text-white transition'
+            : 'lang-btn px-1.5 sm:px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold text-slate-400 hover:text-white transition';
         }
       });
 
@@ -596,53 +605,37 @@
     // ==========================================
     const STANDARD_MOVEMENTS = {
       Strength: [
-        // Sentadillas
         "Back squat", "Front squat", "Overhead squat", "Box squat", "Pause back squat", "Pause front squat", "Goblet squat", "Zercher squat", "Bulgarian split squat",
-        // Peso muerto y tirones
         "Deadlift", "Sumo deadlift", "Romanian deadlift", "Deficit deadlift", "Trap bar deadlift", "Clean pull", "Snatch pull", "Clean deadlift", "Snatch deadlift",
-        // Cargadas y envión (Clean & Jerk)
         "Clean", "Power clean", "Squat clean", "Hang clean", "Hang power clean", "Hang squat clean", "Muscle clean",
         "Clean & jerk", "Power clean & jerk", "Squat clean & jerk",
         "Jerk", "Push jerk", "Split jerk", "Behind the neck jerk", "Rack jerk",
-        // Arrancada (Snatch)
         "Snatch", "Power snatch", "Squat snatch", "Hang snatch", "Hang power snatch", "Hang squat snatch", "Muscle snatch", "Snatch balance", "Sots press",
-        // Empujes y banca
         "Push press", "Strict press", "Shoulder press", "Bench press", "Incline bench press", "Close-grip bench press", "Floor press", "Z-press",
-        // Otros con carga / Kettlebell / Dumbbell
         "Thruster", "Cluster", "Dumbbell snatch", "Dumbbell clean & jerk", "Dumbbell thruster", "Dumbbell bench press",
         "Kettlebell swing", "American kettlebell swing", "Russian kettlebell swing", "Turkish get-up",
         "Weighted pull-up", "Weighted chest-to-bar", "Weighted dip", "Farmer's carry", "Sandbag carry", "Sandbag clean", "Yoke carry", "Sled push", "Sled pull"
       ],
       Gymnastics: [
-        // Pull-ups y progresiones Scaled
         "Pull-ups", "Strict pull-ups", "Kipping pull-ups", "Butterfly pull-ups", "Banded pull-ups", "Jumping pull-ups", "Ring rows", "Inverted rows",
         "Chest-to-bar pull-ups", "Strict chest-to-bar",
-        // Muscle-ups y progresiones
         "Bar muscle-up", "Ring muscle-up", "Strict ring muscle-up", "Jumping bar muscle-up", "Baby muscle-up",
-        // Empuje vertical y pino (HSPU / Handstand)
         "Handstand push-ups", "Strict handstand push-ups", "Kipping handstand push-ups", "Deficit handstand push-ups", "Box pike push-ups", "Pike push-ups",
         "Handstand hold", "Wall-facing handstand hold", "Handstand walk", "Wall walks", "Scaled wall walks",
-        // Fondos y flexiones
         "Ring dips", "Bar dips", "Bench dips", "Push-ups", "Hand-release push-ups", "Knee push-ups", "Incline push-ups",
-        // Core / Abdominales
         "Toes-to-bar", "Knees-to-elbows", "Hanging knee raises", "V-ups", "Sit-ups", "AbMat sit-ups", "GHD sit-ups", "Hollow rock", "Hollow hold", "L-sit", "Plank hold",
-        // Pierna corporal y cuerda
         "Air squats", "Pistol squats", "Box-assisted pistol squats", "Lunges", "Walking lunges", "Overhead lunges", "Reverse lunges",
         "Rope climbs", "Legless rope climbs", "Scaled rope climbs (floor-to-stand)",
-        // Comba y saltos
         "Double-unders", "Single-unders", "Crossover single-unders", "Burpees", "Bar-facing burpees", "Burpee box jump-overs", "Burpee broad jumps",
         "Box jumps", "Box jump-overs", "Box step-ups"
       ],
       Metcon: [
-        // Benchmarks clásicos (The Girls)
         "Fran", "Cindy", "Grace", "Isabel", "Helen", "Karen", "Murph", "DT",
         "Annie", "Diane", "Elizabeth", "Jackie", "Nancy", "Mary", "Amanda",
         "Filthy Fifty", "Fight Gone Bad", "Kelly", "Eva", "Linda", "Angie", "Barbara", "Chelsea",
-        // Ergómetros y Cardio / Monostructural
         "Rowing", "Row 500m", "Row 1000m", "Row 2000m", "Row 5000m", "Row 10k",
         "SkiErg", "SkiErg 500m", "SkiErg 1000m", "SkiErg 2000m",
         "Echo Bike / Assault Bike", "BikeErg", "Running", "Run 400m", "Run 800m", "Run 1600m", "Run 5k",
-        // Otros implementos frecuentes de WOD
         "Wall balls", "Bear crawl", "Devil press", "Man makers"
       ]
     };
@@ -954,14 +947,12 @@
       });
 
       const pool = new Map();
-      // 1. Priorizar lo que ya está en tu historial
       Object.entries(historyCounts)
         .sort((a, b) => b[1] - a[1])
         .forEach(([name, count]) => {
           pool.set(name.toLowerCase(), { name, source: 'history', count });
         });
 
-      // 2. Añadir TODO el catálogo de CrossFit (Strength, Gymnastics y Metcon/Scaled)
       const orderedCategories = selectedType === 'Metcon'
         ? ['Metcon', 'Gymnastics', 'Strength']
         : selectedType === 'Gymnastics'
@@ -1261,15 +1252,21 @@
       ['strength', 'wods', 'gymnastics', 'history', 'add'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
-        if (t === tab) {
-          btn.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white transition whitespace-nowrap';
+        if (!btn) return;
+        if (t === 'add') {
+          btn.className = t === tab
+            ? 'tab-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 ring-2 ring-emerald-300 flex items-center gap-1 transition shadow-sm'
+            : 'tab-btn px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1 transition shadow-sm';
+        } else if (t === tab) {
+          btn.className = 'tab-btn px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white transition text-center truncate';
         } else {
-          btn.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition whitespace-nowrap';
+          btn.className = 'tab-btn px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-900 text-slate-400 hover:text-white transition text-center truncate';
         }
       });
       if (tab === 'strength' && chartInstance) chartInstance.resize();
       if (tab === 'wods') renderWodsTab();
       if (tab === 'gymnastics') renderGymnasticsTab();
+      if (tab === 'add') window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     function getWodEntries() {
@@ -1317,7 +1314,6 @@
         }
       });
 
-      // Combinar movimientos con registros + todo el catálogo estándar de fuerza aunque tenga 0 sesiones
       const allMap = new Map();
       Object.entries(counts).forEach(([name, count]) => {
         allMap.set(name.toLowerCase(), { name, count });
@@ -1328,7 +1324,6 @@
         }
       });
 
-      // Ordenar: primero los que tienen sesiones (de mayor a menor), luego alfabéticamente el resto del catálogo
       const sortedItems = Array.from(allMap.values()).sort((a, b) => {
         if (a.count > 0 && b.count === 0) return -1;
         if (a.count === 0 && b.count > 0) return 1;
@@ -1741,7 +1736,6 @@
         counts[sk] = (counts[sk] || 0) + 1;
       });
 
-      // Combinar habilidades detectadas en historial + todas las del catálogo gimnástico estándar
       const skillMap = new Map();
       Object.entries(counts).forEach(([sk, count]) => skillMap.set(sk.toLowerCase(), { name: sk, count }));
       STANDARD_MOVEMENTS.Gymnastics.forEach(std => {

@@ -219,6 +219,15 @@
         <h3 data-i18n="strengthEntriesTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sesiones registradas de este movimiento</h3>
         <div id="strengthEntriesList" class="divide-y divide-slate-800/80"></div>
       </div>
+
+      <!-- Últimos 10 entrenamientos de fuerza (movimiento cliqueable) -->
+      <div id="recentStrengthCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 data-i18n="recentStrengthTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Últimos 10 entrenamientos de fuerza (pulsa el movimiento para ver su gráfica)</h3>
+          <span id="recentStrengthCount" class="text-[11px] text-slate-500"></span>
+        </div>
+        <div id="recentStrengthList" class="divide-y divide-slate-800/80"></div>
+      </div>
     </section>
 
     <!-- ========================================== -->
@@ -422,6 +431,11 @@
           <input type="text" id="newComment" placeholder="Ej: Buena velocidad, subir peso la próxima" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
 
+        <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 cursor-pointer select-none">
+          <input type="checkbox" id="newManualPr" class="w-4 h-4 rounded bg-slate-950 border-amber-500/50 text-amber-500 focus:ring-0" />
+          <span class="text-xs font-semibold text-amber-300" data-i18n="manualPrLabel">🏆 Marcar como PR personal (además se detectan automáticamente si superas tu récord)</span>
+        </label>
+
         <button type="submit" id="formSubmitBtn" data-i18n="formSubmit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white transition">
           Guardar entrenamiento
         </button>
@@ -488,6 +502,11 @@
           <label data-i18n="editCommentLabel" class="block text-xs text-slate-400 mb-1">Comentario</label>
           <input type="text" id="editComment" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
         </div>
+
+        <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 cursor-pointer select-none">
+          <input type="checkbox" id="editManualPr" class="w-4 h-4 rounded bg-slate-950 border-amber-500/50 text-amber-500 focus:ring-0" />
+          <span class="text-xs font-semibold text-amber-300" data-i18n="editManualPrLabel">🏆 Marcar como PR personal</span>
+        </label>
 
         <div class="flex items-center justify-between pt-2 border-t border-slate-800">
           <button type="button" onclick="handleDeleteWorkout()" data-i18n="deleteWorkoutBtn" class="px-3 py-2 rounded-xl text-xs font-semibold text-red-300 hover:bg-red-950/70 border border-red-900/60 transition">
@@ -589,6 +608,11 @@
         heightLg: "Alta",
         pctTableTitle: "Tabla rápida de porcentajes",
         strengthEntriesTitle: "Sesiones registradas de este movimiento",
+        recentStrengthTitle: "Últimos 10 entrenamientos de fuerza (pulsa el movimiento para ver su gráfica)",
+        manualPrLabel: "🏆 Marcar como PR personal (además se detectan automáticamente si superas tu récord)",
+        editManualPrLabel: "🏆 Marcar como PR personal",
+        newPrToastTitle: "🏆 ¡NUEVO PR REGISTRADO!",
+        newPrToastMsg: "{name}: {res} — ¡Has superado tu récord anterior!",
         editModalTitle: "Editar entrenamiento",
         editTypeLabel: "Categoría",
         editNameLabel: "Nombre",
@@ -663,6 +687,11 @@
         heightLg: "Korkea",
         pctTableTitle: "Prosenttitaulukko",
         strengthEntriesTitle: "Tämän liikkeen kirjatut harjoitukset",
+        recentStrengthTitle: "Viimeiset 10 voimaharjoitusta (klikkaa liikettä nähdäksesi käyrän)",
+        manualPrLabel: "🏆 Merkitse henkilökohtaiseksi ennätykseksi (PR)",
+        editManualPrLabel: "🏆 Merkitse henkilökohtaiseksi ennätykseksi (PR)",
+        newPrToastTitle: "🏆 UUSI ENNÄTYS (PR)!",
+        newPrToastMsg: "{name}: {res} — Uusi oma ennätys!",
         editModalTitle: "Muokkaa harjoitusta",
         editTypeLabel: "Tyyppi",
         editNameLabel: "Nimi",
@@ -737,6 +766,11 @@
         heightLg: "Tall",
         pctTableTitle: "Quick percentage table",
         strengthEntriesTitle: "Logged sessions for this movement",
+        recentStrengthTitle: "Last 10 strength workouts (click movement to view chart)",
+        manualPrLabel: "🏆 Mark as personal PR (also auto-detected when beating a record)",
+        editManualPrLabel: "🏆 Mark as personal PR",
+        newPrToastTitle: "🏆 NEW PERSONAL RECORD (PR)!",
+        newPrToastMsg: "{name}: {res} — You beat your previous record!",
         editModalTitle: "Edit workout",
         editTypeLabel: "Category",
         editNameLabel: "Name",
@@ -1980,6 +2014,7 @@
       const wodFmt = document.getElementById('newWodFormat').value;
       const description = document.getElementById('newDesc').value.trim();
       const comment = document.getElementById('newComment').value.trim();
+      const manualPr = document.getElementById('newManualPr')?.checked || false;
 
       const pool = getAutocompletePool();
       const canonical = pool.find(item => item.name.toLowerCase() === name.toLowerCase());
@@ -1993,7 +2028,8 @@
         result,
         resultType: type === 'Metcon' ? wodFmt : (type === 'Strength' ? 'Weight' : 'Other'),
         description,
-        comment
+        comment,
+        isPr: manualPr
       };
       if (repHint && type === 'Strength') rawObj.repBucket = repHint;
 
@@ -2002,6 +2038,11 @@
       workouts.push(item);
       localStorage.setItem('wod_local_cache', JSON.stringify(workouts));
       refreshUI();
+
+      // Check after refreshUI (which runs recomputeAutoPrFlags) whether this entry is a PR
+      const savedItem = workouts.find(w => w.id === item.id) || item;
+      const achievedPr = isWorkoutPr(savedItem);
+
       e.target.reset();
       document.getElementById('newDate').valueAsDate = new Date();
       document.getElementById('matchBadge').classList.add('hidden');
@@ -2009,12 +2050,18 @@
 
       if (syncKey && syncKey.length >= 6) {
         try {
-          await setDoc(doc(db, 'vaults', syncKey, 'workouts', item.id), item);
-          await publishSharedTemplate(item);
-          showBanner('success', 'Saved', `${name} (${result})`);
+          await setDoc(doc(db, 'vaults', syncKey, 'workouts', savedItem.id), savedItem);
+          await publishSharedTemplate(savedItem);
+          if (achievedPr) {
+            showBanner('success', t('newPrToastTitle'), t('newPrToastMsg', { name, res: result }));
+          } else {
+            showBanner('success', 'Saved', `${name} (${result})`);
+          }
         } catch (err) {
           showBanner('error', 'Local only', err.message);
         }
+      } else if (achievedPr) {
+        showBanner('success', t('newPrToastTitle'), t('newPrToastMsg', { name, res: result }));
       }
 
       if (type === 'Metcon') switchTab('wods');
@@ -2096,7 +2143,129 @@
       }
     }
 
+    function recomputeAutoPrFlags() {
+      // Reset autoPr on all items
+      workouts.forEach(w => { w.autoPr = false; });
+
+      // Sort chronologically (oldest to newest) to detect progressive PRs
+      const chrono = [...workouts].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      // Track best strength weight per (movement_lowercase + repBucket)
+      const bestStrength = new Map();
+      // Track best WOD score per named WOD (for TIME lower is better; for AMRAP/REPS higher is better)
+      const bestWod = new Map();
+
+      chrono.forEach(w => {
+        const cleanLow = cleanTitle(w.name).toLowerCase();
+        if (!cleanLow || GENERIC_WOD_NAMES.has(cleanLow)) return;
+
+        if (typeof w.maxWeight === 'number' && !isNaN(w.maxWeight) && w.maxWeight > 0) {
+          const key = `${cleanLow}__${w.repBucket || 'other'}`;
+          const prevBest = bestStrength.get(key);
+          if (prevBest === undefined) {
+            // First ever logged lift for this movement+reps: set baseline without marking PR unless only 1 or > prev
+            bestStrength.set(key, w.maxWeight);
+          } else if (w.maxWeight > prevBest) {
+            bestStrength.set(key, w.maxWeight);
+            w.autoPr = true;
+          }
+        } else if (w.wodMeta && w.wodMeta.numericVal > 0 && (w.wodMeta.format === 'TIME' || w.wodMeta.format === 'AMRAP' || w.wodMeta.format === 'REPS')) {
+          const fmt = w.wodMeta.format;
+          const key = `${cleanLow}__${fmt}`;
+          const prev = bestWod.get(key);
+          if (prev === undefined) {
+            bestWod.set(key, w.wodMeta.numericVal);
+          } else if (fmt === 'TIME' && w.wodMeta.numericVal < prev) {
+            bestWod.set(key, w.wodMeta.numericVal);
+            w.autoPr = true;
+          } else if ((fmt === 'AMRAP' || fmt === 'REPS') && w.wodMeta.numericVal > prev) {
+            bestWod.set(key, w.wodMeta.numericVal);
+            w.autoPr = true;
+          }
+        }
+      });
+    }
+
+    function isWorkoutPr(w) {
+      return Boolean(w.isPr || w.autoPr);
+    }
+
+    function prBadgeHtml(w) {
+      if (!isWorkoutPr(w)) return '';
+      return `<span class="ml-1.5 inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/50 shadow-sm">🏆 PR</span>`;
+    }
+
+    window.jumpToStrengthMovement = (name) => {
+      selectStrengthMovement(name);
+      const chartEl = document.getElementById('view-strength');
+      if (chartEl) {
+        chartEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    function renderRecentStrengthList() {
+      const card = document.getElementById('recentStrengthCard');
+      const list = document.getElementById('recentStrengthList');
+      const countEl = document.getElementById('recentStrengthCount');
+      if (!card || !list) return;
+
+      const strengthEntries = workouts
+        .filter(w => {
+          const clean = cleanTitle(w.name).toLowerCase();
+          if (GENERIC_WOD_NAMES.has(clean)) return false;
+          const tLow = (w.type || '').toLowerCase();
+          return (typeof w.maxWeight === 'number' && !isNaN(w.maxWeight) && w.maxWeight > 0) || tLow === 'strength' || tLow === 'weightlifting';
+        })
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const top10 = strengthEntries.slice(0, 10);
+      if (countEl) countEl.textContent = `${top10.length} / ${strengthEntries.length}`;
+
+      if (top10.length === 0) {
+        list.innerHTML = `<p class="py-3 text-xs text-slate-500">--</p>`;
+        return;
+      }
+
+      const repLabels = I18N[currentLang]?.repLabels || I18N.es.repLabels;
+
+      list.innerHTML = top10.map(w => {
+        const rLabel = (w.maxWeight && w.repBucket && repLabels[w.repBucket]) ? repLabels[w.repBucket] : '';
+        const safeName = w.name.replace(/'/g, "\'");
+        const safeId = String(w.id).replace(/'/g, "\'");
+        return `
+          <div class="py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-mono text-xs text-slate-400">${w.date}</span>
+                <button
+                  type="button"
+                  onclick="jumpToStrengthMovement('${safeName}')"
+                  class="font-bold text-emerald-300 hover:text-emerald-200 underline decoration-emerald-500/50 hover:decoration-emerald-300 underline-offset-2 text-left transition"
+                  title="Ver progresión de ${w.name}"
+                >
+                  ${w.name}
+                </button>
+                ${rLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${rLabel}</span>` : ''}
+                ${prBadgeHtml(w)}
+              </div>
+              ${w.comment ? `<p class="text-[11px] text-amber-300/85 italic truncate mt-0.5">💬 ${w.comment}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 font-bold text-xs text-white">
+                ${w.result || (w.maxWeight ? w.maxWeight + ' kg' : '✓')}
+              </span>
+              <button type="button" onclick="openEditWorkout('${safeId}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition" title="Editar">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
     function refreshUI() {
+      recomputeAutoPrFlags();
       workouts.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       document.getElementById('totalCount').textContent = workouts.length;
       document.getElementById('wodTabCount').textContent = getWodEntries().length;
@@ -2110,6 +2279,7 @@
 
       populateMovementSelector();
       renderStrengthChart();
+      renderRecentStrengthList();
       populateGymSelector();
       renderWodsTab();
       renderGymnasticsTab();
@@ -2350,6 +2520,7 @@
                 <span class="font-mono text-slate-400 mr-2">${e.date}</span>
                 <span class="font-bold text-emerald-400 mr-2">${e.maxWeight} kg</span>
                 ${rLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${rLabel}</span>` : ''}
+                ${prBadgeHtml(e)}
                 ${e.comment ? `<span class="block sm:inline sm:ml-2 text-xs text-amber-300/90 italic truncate">💬 ${e.comment}</span>` : ''}
               </div>
               <button type="button" onclick="openEditWorkout('${String(e.id).replace(/'/g, "\'")}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 shrink-0 transition" title="Editar">
@@ -2552,6 +2723,7 @@
               <div>
                 <span class="text-xs font-mono text-slate-400">${w.date}</span>
                 <span class="ml-2 px-2 py-0.5 text-[10px] rounded-full border ${fmtBadgeColor[fmt]}">${fmtLabel}</span>
+                ${prBadgeHtml(w)}
                 <h3 class="font-bold text-sm sm:text-base text-white mt-0.5">${w.name}</h3>
               </div>
               <div class="flex items-center gap-1.5">
@@ -2703,6 +2875,7 @@
             <div>
               <span class="text-xs font-mono text-slate-400">${w.date}</span>
               <span class="ml-2 px-2 py-0.5 text-[10px] rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">${w.gymMeta?.skillName || 'Gymnastics'}</span>
+              ${prBadgeHtml(w)}
               <h3 class="font-bold text-sm sm:text-base text-white mt-0.5">${w.name}</h3>
             </div>
             <div class="flex items-center gap-1.5">
@@ -2763,6 +2936,7 @@
                 <span class="text-xs font-mono text-slate-400">${w.date}</span>
                 <span class="ml-2 px-2 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300 border border-slate-700">${w.type || 'WOD'}</span>
                 ${repBadge}
+                ${prBadgeHtml(w)}
                 <h3 class="font-bold text-sm sm:text-base text-white mt-0.5">${w.name}</h3>
               </div>
               <div class="flex items-center gap-1.5">
@@ -2797,6 +2971,8 @@
       document.getElementById('editRepsHint').value = (w.repBucket && ['1','2','3','4','5','6+'].includes(w.repBucket)) ? w.repBucket : '';
       document.getElementById('editDesc').value = w.description || '';
       document.getElementById('editComment').value = w.comment || '';
+      const editPrCb = document.getElementById('editManualPr');
+      if (editPrCb) editPrCb.checked = Boolean(w.isPr || w.autoPr);
       document.getElementById('editWorkoutModal').classList.remove('hidden');
     };
 
@@ -2814,6 +2990,7 @@
       const newType = document.getElementById('editType').value;
       const repHint = document.getElementById('editRepsHint').value;
 
+      const editManualPr = document.getElementById('editManualPr')?.checked || false;
       const updatedRaw = {
         ...existing,
         date: document.getElementById('editDate').value,
@@ -2821,7 +2998,8 @@
         name: cleanTitle(document.getElementById('editName').value),
         result: document.getElementById('editResult').value.trim(),
         description: document.getElementById('editDesc').value.trim(),
-        comment: document.getElementById('editComment').value.trim()
+        comment: document.getElementById('editComment').value.trim(),
+        isPr: editManualPr
       };
       if (repHint) {
         updatedRaw.repBucket = repHint;

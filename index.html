@@ -79,8 +79,27 @@
     </div>
   </div>
 
+  <!-- Pantalla de acceso cuando no hay sesión iniciada -->
+  <section id="loggedOutScreen" class="hidden max-w-md mx-auto px-4 py-16 text-center space-y-5">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl p-7 sm:p-8 space-y-5 shadow-2xl">
+      <div class="mx-auto w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+        <i data-lucide="lock" class="w-7 h-7"></i>
+      </div>
+      <div class="space-y-2">
+        <h2 data-i18n="lockedTitle" class="text-lg sm:text-xl font-bold text-white">Acceso privado</h2>
+        <p data-i18n="lockedDesc" class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+          Introduce tu Clave Sync para cargar tus entrenamientos, gráficas y pizarra compartida.
+        </p>
+      </div>
+      <button type="button" onclick="openSyncModal()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg">
+        <i data-lucide="key-round" class="w-4 h-4 text-amber-300"></i>
+        <span data-i18n="lockedBtn">Introducir Clave Sync</span>
+      </button>
+    </div>
+  </section>
+
   <!-- Navegación por pestañas -->
-  <main class="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-6">
+  <main id="appMainContent" class="hidden max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5 sm:space-y-6">
     <div class="grid grid-cols-4 sm:flex gap-1.5 sm:gap-2 border-b border-slate-800 pb-2">
       <button onclick="switchTab('strength')" id="tab-strength" class="tab-btn px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white transition text-center truncate">
         <span data-i18n="tabStrength">Fuerza</span>
@@ -677,6 +696,9 @@
         matchHistory: "✓ En tu historial",
         formRepsHint: "Reps / Serie",
         formSubmit: "Guardar entrenamiento",
+        lockedTitle: "Acceso privado",
+        lockedDesc: "Introduce tu Clave Sync para ver tus entrenamientos, gráficas y pizarra compartida.",
+        lockedBtn: "Introducir Clave Sync",
         syncModalTitle: "Clave de Sincronización",
         syncModalDesc: "Acceso privado limitado a 2 usuarios autorizados. Introduce tu clave secreta personal (mín. 6 caracteres).",
         forgetUserBtn: "Olvidar usuario",
@@ -760,6 +782,9 @@
         matchHistory: "✓ Historiassasi",
         formRepsHint: "Toistot / Sarja",
         formSubmit: "Tallenna harjoitus",
+        lockedTitle: "Yksityinen pääsy",
+        lockedDesc: "Syötä Synkronointiavain nähdäksesi treenisi, käyrät ja salin taulun.",
+        lockedBtn: "Syötä Synkronointiavain",
         syncModalTitle: "Synkronointiavain",
         syncModalDesc: "Yksityinen pääsy rajoitettu 2 valtuutetulle käyttäjälle. Syötä henkilökohtainen salainen avaimesi (väh. 6 merkkiä).",
         forgetUserBtn: "Unohda käyttäjä",
@@ -843,6 +868,9 @@
         matchHistory: "✓ In your history",
         formRepsHint: "Reps / Set",
         formSubmit: "Save workout",
+        lockedTitle: "Private access",
+        lockedDesc: "Enter your Sync Key to view your workouts, charts, and shared box board.",
+        lockedBtn: "Enter Sync Key",
         syncModalTitle: "Sync Key",
         syncModalDesc: "Private access restricted to 2 authorized users. Enter your personal secret passphrase (min. 6 characters).",
         forgetUserBtn: "Forget user",
@@ -1807,11 +1835,16 @@
       sharedWorkouts = [];
       syncKey = '';
       workouts = [];
+      document.getElementById('movementSelect').value = '';
+      document.getElementById('strengthSearchInput').value = '';
       localStorage.removeItem('wod_sync_key');
       localStorage.removeItem('wod_local_cache');
+        localStorage.removeItem('wod_local_cache_owner');
+      localStorage.removeItem('wod_local_cache_owner');
       document.getElementById('syncKeyInput').value = '';
       document.getElementById('syncKeyLabel').textContent = t('noKeyLabel');
       document.getElementById('syncStatusText').textContent = t('noKeyWarn');
+      updateAuthLockView(false);
       refreshUI();
       closeSyncModal();
       showBanner('info', 'Sesión cerrada en este dispositivo', 'Tus datos siguen intactos en la nube.');
@@ -1830,6 +1863,8 @@
         return;
       }
       syncKey = val;
+      document.getElementById('movementSelect').value = '';
+      document.getElementById('strengthSearchInput').value = '';
       localStorage.setItem('wod_sync_key', syncKey);
       closeSyncModal();
       connectFirestore();
@@ -1839,6 +1874,7 @@
       if (!syncKey || syncKey.length < 6) {
         workouts = [];
         localStorage.removeItem('wod_local_cache');
+        localStorage.removeItem('wod_local_cache_owner');
         refreshUI();
         closeSyncModal();
         return;
@@ -1857,6 +1893,7 @@
         }
         workouts = [];
         localStorage.removeItem('wod_local_cache');
+        localStorage.removeItem('wod_local_cache_owner');
         refreshUI();
         closeSyncModal();
         showBanner('success', 'Carpeta vaciada', `Se han eliminado ${docs.length} registros.`);
@@ -1953,22 +1990,44 @@
       });
     }
 
+    function updateAuthLockView(isAuthenticated) {
+      const lockedEl = document.getElementById('loggedOutScreen');
+      const mainEl = document.getElementById('appMainContent');
+      const addTabBtn = document.getElementById('tab-add');
+      if (lockedEl) lockedEl.classList.toggle('hidden', isAuthenticated);
+      if (mainEl) mainEl.classList.toggle('hidden', !isAuthenticated);
+      if (addTabBtn) addTabBtn.classList.toggle('hidden', !isAuthenticated);
+      if (!isAuthenticated) lucide.createIcons();
+    }
+
     function connectFirestore() {
-      if (unsubscribe) unsubscribe();
+      if (unsubscribe) {
+        unsubscribe();
+        unsubscribe = null;
+      }
 
       if (!syncKey || syncKey.length < 6) {
+        workouts = [];
+        sharedWorkouts = [];
         document.getElementById('syncStatusText').textContent = t('noKeyWarn');
         document.getElementById('syncKeyLabel').textContent = t('noKeyLabel');
-        const cached = localStorage.getItem('wod_local_cache');
-        if (cached) {
-          workouts = JSON.parse(cached).map(normalizeRecord);
-          refreshUI();
-        }
+        updateAuthLockView(false);
         return;
       }
 
       document.getElementById('syncKeyLabel').textContent = syncKey;
       document.getElementById('syncStatusText').textContent = 'Firebase...';
+
+      // Mostrar caché local solo si pertenece a esta misma clave mientras llega Firestore
+      const cachedOwner = localStorage.getItem('wod_local_cache_owner');
+      const cached = localStorage.getItem('wod_local_cache');
+      if (cached && cachedOwner === syncKey) {
+        workouts = JSON.parse(cached).map(normalizeRecord);
+        updateAuthLockView(true);
+        refreshUI();
+      } else {
+        updateAuthLockView(false);
+      }
 
       const colRef = collection(db, 'vaults', syncKey, 'workouts');
       unsubscribe = onSnapshot(colRef, (snapshot) => {
@@ -1976,7 +2035,9 @@
         if (!unsubscribeShared) connectSharedCatalog();
         workouts = snapshot.docs.map(d => normalizeRecord(d.data()));
         localStorage.setItem('wod_local_cache', JSON.stringify(workouts));
+        localStorage.setItem('wod_local_cache_owner', syncKey);
         document.getElementById('syncStatusText').textContent = t('cloudActive', { n: workouts.length });
+        updateAuthLockView(true);
         refreshUI();
       }, (err) => {
         console.error('Firestore error:', err);
@@ -1984,7 +2045,13 @@
           recordFailedAttempt();
           const waitSec = getRemainingLockoutSeconds();
           syncKey = '';
+          workouts = [];
+          sharedWorkouts = [];
           localStorage.removeItem('wod_sync_key');
+          localStorage.removeItem('wod_local_cache');
+        localStorage.removeItem('wod_local_cache_owner');
+          localStorage.removeItem('wod_local_cache_owner');
+          updateAuthLockView(false);
           document.getElementById('syncKeyLabel').textContent = t('noKeyLabel');
           document.getElementById('syncStatusText').textContent = '⛔ Acceso denegado';
           const extraWait = waitSec > 0 ? ` Bloqueado ${waitSec}s por seguridad.` : '';
@@ -2486,41 +2553,54 @@
       const currentVal = hiddenInput.value;
 
       const counts = {};
+      const latestDateByKey = {};
       const canonicalDisplay = {};
+
+      // workouts ya está ordenado de más reciente a más antiguo
       workouts.forEach(w => {
         const clean = cleanTitle(w.name);
         if (w.maxWeight && w.maxWeight > 0 && !GENERIC_WOD_NAMES.has(clean.toLowerCase())) {
           const key = clean.toLowerCase();
           counts[key] = (counts[key] || 0) + 1;
           if (!canonicalDisplay[key]) canonicalDisplay[key] = clean;
+          const d = (w.date || '').slice(0, 10);
+          if (!latestDateByKey[key] || d > latestDateByKey[key]) {
+            latestDateByKey[key] = d;
+          }
         }
       });
 
       const allMap = new Map();
       Object.entries(counts).forEach(([key, count]) => {
-        allMap.set(key, { name: canonicalDisplay[key], count });
+        allMap.set(key, { name: canonicalDisplay[key], count, lastDate: latestDateByKey[key] || '' });
       });
       STANDARD_MOVEMENTS.Strength.forEach(std => {
         const key = std.toLowerCase();
         if (!allMap.has(key)) {
-          allMap.set(key, { name: std, count: 0 });
+          allMap.set(key, { name: std, count: 0, lastDate: '' });
         }
       });
 
       strengthCatalogItems = Array.from(allMap.values()).sort((a, b) => {
         if (a.count > 0 && b.count === 0) return -1;
         if (a.count === 0 && b.count > 0) return 1;
-        if (a.count !== b.count) return b.count - a.count;
+        if (a.count > 0 && b.count > 0 && a.lastDate !== b.lastDate) {
+          return b.lastDate.localeCompare(a.lastDate);
+        }
         return a.name.localeCompare(b.name);
       });
 
       const withDataCount = strengthCatalogItems.filter(i => i.count > 0).length;
       document.getElementById('strengthMovementCount').textContent = `${withDataCount} / ${strengthCatalogItems.length}`;
 
-      if (currentVal && strengthCatalogItems.some(i => i.name.toLowerCase() === currentVal.toLowerCase())) {
-        const matched = strengthCatalogItems.find(i => i.name.toLowerCase() === currentVal.toLowerCase());
-        hiddenInput.value = matched.name;
-        if (!isFilteringStrength) visibleInput.value = matched.name;
+      // Comprobar si el movimiento seleccionado actualmente tiene datos reales; si aún no se ha elegido ninguno (o es una carga inicial vacía), seleccionar el movimiento del último entrenamiento registrado
+      const existingMatch = currentVal
+        ? strengthCatalogItems.find(i => i.name.toLowerCase() === currentVal.toLowerCase())
+        : null;
+
+      if (existingMatch && (existingMatch.count > 0 || withDataCount === 0)) {
+        hiddenInput.value = existingMatch.name;
+        if (!isFilteringStrength) visibleInput.value = existingMatch.name;
       } else if (strengthCatalogItems.length > 0) {
         hiddenInput.value = strengthCatalogItems[0].name;
         if (!isFilteringStrength) visibleInput.value = strengthCatalogItems[0].name;

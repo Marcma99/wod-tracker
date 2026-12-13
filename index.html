@@ -2361,6 +2361,25 @@
       return `<span class="ml-1.5 inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/50 shadow-sm">🏆 PR</span>`;
     }
 
+    window.deleteSharedTemplate = async (sharedId) => {
+      const sw = sharedWorkouts.find(s => String(s.id) === String(sharedId));
+      const label = sw ? `${sw.name} (${sw.date || ''})` : sharedId;
+      if (!confirm(`¿Quitar "${label}" de la pizarra compartida del box?\n(No borrará ningún entreno personal guardado)`)) return;
+
+      sharedWorkouts = sharedWorkouts.filter(s => String(s.id) !== String(sharedId));
+      localStorage.setItem('wod_shared_cache', JSON.stringify(sharedWorkouts));
+      refreshUI();
+
+      if (syncKey && syncKey.length >= 6) {
+        try {
+          await deleteDoc(doc(db, 'shared_wods', String(sharedId)));
+          showBanner('success', 'Quitado de pizarra', label);
+        } catch (err) {
+          showBanner('error', 'Error al quitar de pizarra', err.message);
+        }
+      }
+    };
+
     window.addFromSharedSession = (sharedId) => {
       const sw = sharedWorkouts.find(s => String(s.id) === String(sharedId));
       if (!sw) return;
@@ -2480,13 +2499,23 @@
                 </div>
                 ${w.description ? `<p class="text-[11px] text-slate-400 truncate mt-0.5">${w.description.replace(/\s+/g, ' ')}</p>` : ''}
               </div>
-              <button
-                type="button"
-                onclick="addFromSharedSession('${safeSharedId}')"
-                class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0 transition shadow-sm"
-              >
-                + ${t('logMineBtn')}
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onclick="addFromSharedSession('${safeSharedId}')"
+                  class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow-sm"
+                >
+                  + ${t('logMineBtn')}
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteSharedTemplate('${safeSharedId}')"
+                  class="p-1.5 rounded-lg bg-slate-800/90 hover:bg-red-950 text-slate-400 hover:text-red-300 border border-slate-700 hover:border-red-800/60 transition"
+                  title="Quitar de pizarra compartida"
+                >
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
             </div>
           `;
         }
@@ -3069,9 +3098,14 @@
                   <span class="ml-1.5 px-2 py-0.5 text-[10px] rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">${t('sharedBoxBadge')}</span>
                   <h3 class="font-bold text-sm sm:text-base text-amber-200 mt-0.5">${w.name}</h3>
                 </div>
-                <button type="button" onclick="addFromSharedSession('${safeSharedId}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition shadow-sm">
-                  + ${t('logMineBtn')}
-                </button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="addFromSharedSession('${safeSharedId}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition shadow-sm">
+                    + ${t('logMineBtn')}
+                  </button>
+                  <button type="button" onclick="deleteSharedTemplate('${safeSharedId}')" class="p-2 rounded-lg bg-slate-800/90 hover:bg-red-950 text-slate-400 hover:text-red-300 border border-slate-700 hover:border-red-800/60 transition" title="Quitar de pizarra compartida">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
               </div>
               ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
             </div>
@@ -3276,9 +3310,14 @@
               <span class="ml-2 px-2 py-0.5 text-[10px] rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">${t('sharedBoxBadge')}</span>
               <h3 class="font-bold text-sm sm:text-base text-amber-200 mt-0.5">${w.name}</h3>
             </div>
-            <button type="button" onclick="addFromSharedSession('${String(w.id).replace(/'/g, "\'")}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition shadow-sm">
-              + ${t('logMineBtn')}
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="addFromSharedSession('${String(w.id).replace(/'/g, "\'")}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition shadow-sm">
+                + ${t('logMineBtn')}
+              </button>
+              <button type="button" onclick="deleteSharedTemplate('${String(w.id).replace(/'/g, "\'")}')" class="p-2 rounded-lg bg-slate-800/90 hover:bg-red-950 text-slate-400 hover:text-red-300 border border-slate-700 hover:border-red-800/60 transition" title="Quitar de pizarra compartida">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>
           ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
         </div>
@@ -3473,6 +3512,14 @@
       if (syncKey && syncKey.length >= 6) {
         try {
           await setDoc(doc(db, 'vaults', syncKey, 'workouts', String(normalized.id)), normalized);
+          const oldSharedId = sharedSessionDocId(existing.date, existing.name);
+          const newSharedId = sharedSessionDocId(normalized.date, normalized.name);
+          if (oldSharedId !== newSharedId) {
+            const stillExistsLocally = workouts.some(w => sharedSessionDocId(w.date, w.name) === oldSharedId);
+            if (!stillExistsLocally) {
+              await deleteDoc(doc(db, 'shared_wods', oldSharedId)).catch(() => {});
+            }
+          }
           await publishSharedTemplate(normalized);
           showBanner('success', 'Actualizado', `${normalized.name} (${normalized.date})`);
         } catch (err) {

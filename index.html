@@ -138,15 +138,19 @@
           </div>
         </div>
 
-        <!-- Tarjeta Récord seleccionado (PR) -->
+        <!-- Tarjeta Récord histórico (PR) + Season Best (SB) -->
         <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-center">
           <div class="flex items-center justify-between gap-1">
-            <span data-i18n="selectedPrLabel" class="text-xs font-medium text-slate-400">Récord seleccionado</span>
+            <span data-i18n="selectedPrLabel" class="text-xs font-medium text-slate-400">Récord histórico (PR)</span>
             <span id="prRepBadge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"></span>
           </div>
           <div class="flex items-baseline gap-2 mt-1">
             <span id="prValue" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">--</span>
             <span id="prDate" class="text-xs text-slate-400"></span>
+          </div>
+          <div id="sbRow" class="hidden mt-1.5 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-xs">
+            <span id="sbLabelEl" class="font-semibold text-amber-300">SB</span>
+            <span id="sbValueEl" class="font-bold text-slate-200">--</span>
           </div>
         </div>
 
@@ -173,7 +177,7 @@
             Mostrar todas las repeticiones
           </button>
         </div>
-        <div id="repBestCards" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5"></div>
+        <div id="repBestCards" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5"></div>
       </div>
 
       <!-- Gráfico multi-serie -->
@@ -416,7 +420,12 @@
               <option value="3">3 reps</option>
               <option value="4">4 reps</option>
               <option value="5">5 reps</option>
-              <option value="6+">6+ reps</option>
+              <option value="6">6 reps</option>
+              <option value="7">7 reps</option>
+              <option value="8">8 reps</option>
+              <option value="9">9 reps</option>
+              <option value="10">10 reps</option>
+              <option value="11+">11+ reps</option>
             </select>
           </div>
         </div>
@@ -488,7 +497,12 @@
               <option value="3">3 reps</option>
               <option value="4">4 reps</option>
               <option value="5">5 reps</option>
-              <option value="6+">6+ reps</option>
+              <option value="6">6 reps</option>
+              <option value="7">7 reps</option>
+              <option value="8">8 reps</option>
+              <option value="9">9 reps</option>
+              <option value="10">10 reps</option>
+              <option value="11+">11+ reps</option>
             </select>
           </div>
         </div>
@@ -593,7 +607,8 @@
         catGym: "Gymnastics",
         selectStrengthLabel: "Movimiento de fuerza / halterofilia",
         strengthSearchPh: "Escribe para buscar o pulsa para elegir...",
-        selectedPrLabel: "Récord seleccionado",
+        selectedPrLabel: "Récord histórico (PR)",
+        sbLabel: "SB ({year})",
         trainedDaysLabel: "Días entrenados",
         thisYearDays: "{n} este año",
         bestByRepsTitle: "Mejores marcas por repeticiones (pulsa para filtrar)",
@@ -657,7 +672,7 @@
         allGymLabel: "Todas las sesiones de Gymnastics ({n})",
         wodSummary: "Mostrando {shown} de {total} WODs filtrados",
         wodFormats: { ALL: "Todos los WODs", TIME: "Por Tiempo", AMRAP: "AMRAP / Rondas", REPS: "Reps / Cal / m", OTHER: "EMOM / Otros" },
-        repLabels: { "1": "1RM (1 rep)", "2": "2 reps", "3": "3 reps", "4": "4 reps", "5": "5 reps", "6+": "6+ reps", "other": "Otro / Sin especificar" }
+        repLabels: { "1": "1RM (1 rep)", "2": "2 reps", "3": "3 reps", "4": "4 reps", "5": "5 reps", "6": "6 reps", "7": "7 reps", "8": "8 reps", "9": "9 reps", "10": "10 reps", "11+": "11+ reps", "other": "Otro / Sin especificar" }
       },
       fi: {
         uploadBtn: "Lataa Excel",
@@ -672,7 +687,8 @@
         catGym: "Gymnastics",
         selectStrengthLabel: "Voima- tai painonnostoliike",
         strengthSearchPh: "Kirjoita hakeaksesi tai klikkaa valitaksesi...",
-        selectedPrLabel: "Valittu ennätys (PR)",
+        selectedPrLabel: "Kaikkien aikojen PR",
+        sbLabel: "SB ({year})",
         trainedDaysLabel: "Treenipäivät",
         thisYearDays: "{n} tänä vuonna",
         bestByRepsTitle: "Parhaat tulokset toistoittain (klikkaa suodattaaksesi)",
@@ -736,7 +752,7 @@
         allGymLabel: "Kaikki Gymnastics-harjoitukset ({n})",
         wodSummary: "Näytetään {shown} / {total} suodatettua WODia",
         wodFormats: { ALL: "Kaikki WODit", TIME: "Aikaa vastaan", AMRAP: "AMRAP / Kierrokset", REPS: "Toistot / Cal / m", OTHER: "EMOM / Muut" },
-        repLabels: { "1": "1RM (1 toisto)", "2": "2 toistoa", "3": "3 toistoa", "4": "4 toistoa", "5": "5 toistoa", "6+": "6+ toistoa", "other": "Muu / Ei määritelty" }
+        repLabels: { "1": "1RM (1 toisto)", "2": "2 toistoa", "3": "3 toistoa", "4": "4 toistoa", "5": "5 toistoa", "6": "6 toistoa", "7": "7 toistoa", "8": "8 toistoa", "9": "9 toistoa", "10": "10 toistoa", "11+": "11+ toistoa", "other": "Muu / Ei määritelty" }
       },
       en: {
         uploadBtn: "Upload Excel",
@@ -751,7 +767,8 @@
         catGym: "Gymnastics",
         selectStrengthLabel: "Strength / weightlifting movement",
         strengthSearchPh: "Type to search or click to pick...",
-        selectedPrLabel: "Selected Record (PR)",
+        selectedPrLabel: "All-time PR",
+        sbLabel: "SB ({year})",
         trainedDaysLabel: "Trained Days",
         thisYearDays: "{n} this year",
         bestByRepsTitle: "Best lifts by rep scheme (click to filter)",
@@ -815,7 +832,7 @@
         allGymLabel: "All Gymnastics sessions ({n})",
         wodSummary: "Showing {shown} of {total} filtered WODs",
         wodFormats: { ALL: "All WODs", TIME: "For Time", AMRAP: "AMRAP / Rounds", REPS: "Reps / Cal / m", OTHER: "EMOM / Other" },
-        repLabels: { "1": "1RM (1 rep)", "2": "2 reps", "3": "3 reps", "4": "4 reps", "5": "5 reps", "6+": "6+ reps", "other": "Other / Unspecified" }
+        repLabels: { "1": "1RM (1 rep)", "2": "2 reps", "3": "3 reps", "4": "4 reps", "5": "5 reps", "6": "6 reps", "7": "7 reps", "8": "8 reps", "9": "9 reps", "10": "10 reps", "11+": "11+ reps", "other": "Other / Unspecified" }
       }
     };
 
@@ -924,8 +941,13 @@
       "3":     { color: "#a855f7", order: 3 },
       "4":     { color: "#f59e0b", order: 4 },
       "5":     { color: "#ec4899", order: 5 },
-      "6+":    { color: "#06b6d4", order: 6 },
-      "other": { color: "#94a3b8", order: 7 }
+      "6":     { color: "#06b6d4", order: 6 },
+      "7":     { color: "#84cc16", order: 7 },
+      "8":     { color: "#f97316", order: 8 },
+      "9":     { color: "#6366f1", order: 9 },
+      "10":    { color: "#14b8a6", order: 10 },
+      "11+":   { color: "#e11d48", order: 11 },
+      "other": { color: "#94a3b8", order: 12 }
     };
 
     const WOD_FORMAT_STYLES = {
@@ -1239,12 +1261,8 @@
 
     function bucketReps(repNum) {
       if (!repNum || isNaN(repNum)) return "other";
-      if (repNum === 1) return "1";
-      if (repNum === 2) return "2";
-      if (repNum === 3) return "3";
-      if (repNum === 4) return "4";
-      if (repNum === 5) return "5";
-      return "6+";
+      if (repNum >= 1 && repNum <= 10) return String(repNum);
+      return "11+";
     }
 
     function detectRepBucket(w) {
@@ -2359,9 +2377,11 @@
         .filter(w => cleanTitle(w.name).toLowerCase() === movement.toLowerCase() && typeof w.maxWeight === 'number' && !isNaN(w.maxWeight) && w.maxWeight > 0)
         .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
+      const sbRow = document.getElementById('sbRow');
       if (allEntries.length === 0) {
         document.getElementById('prValue').textContent = '--';
         document.getElementById('prDate').textContent = '';
+        if (sbRow) sbRow.classList.add('hidden');
         repBadge.classList.add('hidden');
         pctRefLabel.textContent = '';
         clearFilterBtn.classList.add('hidden');
@@ -2431,6 +2451,31 @@
 
       document.getElementById('prValue').textContent = `${prEntry.maxWeight} kg`;
       document.getElementById('prDate').textContent = `(${prEntry.date})`;
+
+      // Calcular Season Best (SB) del año actual respetando el filtro de reps si está activo
+      const currentYearStr = String(new Date().getFullYear());
+      const seasonPool = allEntries.filter(e => {
+        if (!(e.date || '').startsWith(currentYearStr)) return false;
+        if (selectedRepFilter !== 'ALL') {
+          return (e.repBucket || 'other') === selectedRepFilter;
+        }
+        return (e.repBucket || 'other') === (prEntry.repBucket || 'other');
+      });
+
+      if (sbRow) {
+        document.getElementById('sbLabelEl').textContent = t('sbLabel', { year: currentYearStr });
+        if (seasonPool.length > 0) {
+          const sbBest = seasonPool.reduce((best, cur) => (cur.maxWeight > best.maxWeight ? cur : best), seasonPool[0]);
+          const isSameAsPr = sbBest.maxWeight === prEntry.maxWeight && sbBest.date === prEntry.date;
+          document.getElementById('sbValueEl').textContent = isSameAsPr
+            ? `${sbBest.maxWeight} kg 🏆`
+            : `${sbBest.maxWeight} kg (${sbBest.date.slice(5)})`;
+          sbRow.classList.remove('hidden');
+        } else {
+          document.getElementById('sbValueEl').textContent = `-- (${currentYearStr})`;
+          sbRow.classList.remove('hidden');
+        }
+      }
 
       const prBucketCfg = REP_SERIES_CONFIG[prEntry.repBucket] || REP_SERIES_CONFIG.other;
       const prBucketLabel = repLabels[prEntry.repBucket] || prEntry.repBucket;
@@ -2648,8 +2693,17 @@
 
       if (q.length >= 3 && measurable.length >= 2 && new Set(measurable.map(m => m.wodMeta.format)).size === 1) {
         const fmt = measurable[0].wodMeta.format;
+        const curYear = String(new Date().getFullYear());
+        const seasonWods = measurable.filter(m => (m.date || '').startsWith(curYear));
+        let sbText = '';
+        if (seasonWods.length > 0) {
+          const bestSeasonWod = fmt === 'TIME'
+            ? seasonWods.reduce((b, c) => c.wodMeta.numericVal < b.wodMeta.numericVal ? c : b, seasonWods[0])
+            : seasonWods.reduce((b, c) => c.wodMeta.numericVal > b.wodMeta.numericVal ? c : b, seasonWods[0]);
+          sbText = ` · SB ${curYear}: ${bestSeasonWod.result}`;
+        }
         chartCard.classList.remove('hidden');
-        document.getElementById('wodBenchmarkTitle').textContent = `"${q}" (${measurable.length})`;
+        document.getElementById('wodBenchmarkTitle').textContent = `"${q}" (${measurable.length})${sbText}`;
         document.getElementById('wodBenchmarkSub').textContent = fmt === 'TIME' ? 'mm:ss' : 'Score';
 
         const ctx = document.getElementById('wodChart').getContext('2d');
@@ -2968,7 +3022,7 @@
       document.getElementById('editType').value = typeVal === 'strength' ? 'Strength' : (typeVal === 'gymnastics' || w.gymMeta?.isGym ? 'Gymnastics' : 'Metcon');
       document.getElementById('editName').value = w.name || '';
       document.getElementById('editResult').value = w.result || '';
-      document.getElementById('editRepsHint').value = (w.repBucket && ['1','2','3','4','5','6+'].includes(w.repBucket)) ? w.repBucket : '';
+      document.getElementById('editRepsHint').value = (w.repBucket && ['1','2','3','4','5','6','7','8','9','10','11+'].includes(w.repBucket)) ? w.repBucket : '';
       document.getElementById('editDesc').value = w.description || '';
       document.getElementById('editComment').value = w.comment || '';
       const editPrCb = document.getElementById('editManualPr');

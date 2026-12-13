@@ -229,11 +229,19 @@
         <div id="strengthEntriesList" class="divide-y divide-slate-800/80"></div>
       </div>
 
-      <!-- Últimos 10 entrenamientos de fuerza (movimiento cliqueable) -->
+      <!-- Entrenamientos de fuerza recientes paginados (movimiento cliqueable) -->
       <div id="recentStrengthCard" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h3 data-i18n="recentStrengthTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Últimos 10 entrenamientos de fuerza (pulsa el movimiento para ver su gráfica)</h3>
-          <span id="recentStrengthCount" class="text-[11px] text-slate-500"></span>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 data-i18n="recentStrengthTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Entrenamientos de fuerza recientes (pulsa el movimiento para ver su gráfica)</h3>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="recentStrengthPrevBtn" onclick="changeRecentStrengthPage(-1)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:pointer-events-none text-slate-200 border border-slate-700 transition" title="Más recientes">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span id="recentStrengthCount" class="text-[11px] font-mono text-slate-400 px-1.5">1–10</span>
+            <button type="button" id="recentStrengthNextBtn" onclick="changeRecentStrengthPage(1)" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 disabled:pointer-events-none text-slate-200 border border-slate-700 transition" title="Anteriores">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
         <div id="recentStrengthList" class="divide-y divide-slate-800/80"></div>
       </div>
@@ -635,7 +643,7 @@
         heightLg: "Alta",
         pctTableTitle: "Tabla rápida de porcentajes",
         strengthEntriesTitle: "Sesiones registradas de este movimiento",
-        recentStrengthTitle: "Últimos 10 entrenamientos de fuerza (pulsa el movimiento para ver su gráfica)",
+        recentStrengthTitle: "Entrenamientos de fuerza recientes (pulsa el movimiento para ver su gráfica)",
         sharedBoxBadge: "👥 Pizarra del box",
         logMineBtn: "Añadir mi resultado",
         shareRecentBtn: "👥 Compartir mis últimos 30 días en la pizarra del box",
@@ -718,7 +726,7 @@
         heightLg: "Korkea",
         pctTableTitle: "Prosenttitaulukko",
         strengthEntriesTitle: "Tämän liikkeen kirjatut harjoitukset",
-        recentStrengthTitle: "Viimeiset 10 voimaharjoitusta (klikkaa liikettä nähdäksesi käyrän)",
+        recentStrengthTitle: "Viimeisimmät voimaharjoitukset (klikkaa liikettä nähdäksesi käyrän)",
         sharedBoxBadge: "👥 Salin taulu",
         logMineBtn: "Lisää oma tulos",
         shareRecentBtn: "👥 Jaa viimeiset 30 pv salin taululle",
@@ -801,7 +809,7 @@
         heightLg: "Tall",
         pctTableTitle: "Quick percentage table",
         strengthEntriesTitle: "Logged sessions for this movement",
-        recentStrengthTitle: "Last 10 strength workouts (click movement to view chart)",
+        recentStrengthTitle: "Recent strength workouts (click movement to view chart)",
         sharedBoxBadge: "👥 Box board",
         logMineBtn: "Add my result",
         shareRecentBtn: "👥 Share my last 30 days to box board",
@@ -1018,6 +1026,10 @@
     let selectedRepFilter = 'ALL';
     let selectedChartHeight = 'md';
     let selectedWodFormat = 'ALL';
+    let recentStrengthPage = 0;
+    let wodPage = 0;
+    let gymPage = 0;
+    let historyPage = 0;
 
     lucide.createIcons();
     document.getElementById('newDate').valueAsDate = new Date();
@@ -1428,6 +1440,7 @@
     }
 
     window.handleWodSearchInput = () => {
+      wodPage = 0;
       const input = document.getElementById('wodSearchInput');
       const dropdown = document.getElementById('wodAutocompleteDropdown');
       const clearBtn = document.getElementById('clearWodSearchBtn');
@@ -1470,6 +1483,7 @@
     };
 
     window.clearWodSearch = () => {
+      wodPage = 0;
       const input = document.getElementById('wodSearchInput');
       input.value = '';
       document.getElementById('wodAutocompleteDropdown').classList.add('hidden');
@@ -2318,6 +2332,11 @@
       }
     };
 
+    window.changeRecentStrengthPage = (delta) => {
+      recentStrengthPage += delta;
+      renderRecentStrengthList();
+    };
+
     function renderRecentStrengthList() {
       const card = document.getElementById('recentStrengthCard');
       const list = document.getElementById('recentStrengthList');
@@ -2346,17 +2365,33 @@
       const merged = [...ownStrength, ...pendingSharedStrength]
         .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
-      const top10 = merged.slice(0, 10);
-      if (countEl) countEl.textContent = `${top10.length} / ${merged.length}`;
+      const pageSize = 10;
+      const totalPages = Math.max(1, Math.ceil(merged.length / pageSize));
+      if (recentStrengthPage >= totalPages) recentStrengthPage = totalPages - 1;
+      if (recentStrengthPage < 0) recentStrengthPage = 0;
 
-      if (top10.length === 0) {
+      const startIdx = recentStrengthPage * pageSize;
+      const pageItems = merged.slice(startIdx, startIdx + pageSize);
+
+      const prevBtn = document.getElementById('recentStrengthPrevBtn');
+      const nextBtn = document.getElementById('recentStrengthNextBtn');
+      if (prevBtn) prevBtn.disabled = recentStrengthPage <= 0;
+      if (nextBtn) nextBtn.disabled = recentStrengthPage >= totalPages - 1;
+
+      if (countEl) {
+        countEl.textContent = merged.length > 0
+          ? `${startIdx + 1}–${startIdx + pageItems.length} / ${merged.length}`
+          : '0';
+      }
+
+      if (pageItems.length === 0) {
         list.innerHTML = `<p class="py-3 text-xs text-slate-500">--</p>`;
         return;
       }
 
       const repLabels = I18N[currentLang]?.repLabels || I18N.es.repLabels;
 
-      list.innerHTML = top10.map(w => {
+      list.innerHTML = pageItems.map(w => {
         const safeName = w.name.replace(/'/g, "\'");
         if (w._isSharedPending) {
           const safeSharedId = String(w.id).replace(/'/g, "\'");
@@ -2766,6 +2801,7 @@
     // ==========================================
     window.setWodFormat = (fmt) => {
       selectedWodFormat = fmt;
+      wodPage = 0;
       renderWodsTab();
     };
 
@@ -2935,7 +2971,11 @@
         return;
       }
 
-      listEl.innerHTML = combinedWods.slice(0, 100).map(w => {
+      const wodTotalP = Math.max(1, Math.ceil(combinedWods.length / 25));
+      if (wodPage >= wodTotalP) wodPage = wodTotalP - 1;
+      if (wodPage < 0) wodPage = 0;
+
+      listEl.innerHTML = combinedWods.slice(wodPage * 25, (wodPage + 1) * 25).map(w => {
         const fmt = w.wodMeta?.format || 'OTHER';
         const fmtLabel = fmtLabels[fmt] || 'WOD';
         if (w._isSharedPending) {
@@ -2980,7 +3020,27 @@
           </div>
         `;
       }).join('');
+
+      if (wodTotalP > 1) {
+        listEl.innerHTML += `
+          <div class="flex items-center justify-between pt-2">
+            <button type="button" onclick="changeWodPage(-1)" ${wodPage <= 0 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none border border-slate-700 flex items-center gap-1 transition">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i> Anterior
+            </button>
+            <span class="text-xs font-mono text-slate-400">${wodPage * 25 + 1}–${Math.min((wodPage + 1) * 25, combinedWods.length)} / ${combinedWods.length}</span>
+            <button type="button" onclick="changeWodPage(1)" ${wodPage >= wodTotalP - 1 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none border border-slate-700 flex items-center gap-1 transition">
+              Siguiente <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      }
       lucide.createIcons();
+    };
+
+    window.changeWodPage = (delta) => {
+      wodPage += delta;
+      renderWodsTab();
+      document.getElementById('wodsList')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
     // ==========================================
@@ -3124,7 +3184,11 @@
         return;
       }
 
-      listEl.innerHTML = combinedGym.slice(0, 100).map(w => w._isSharedPending ? `
+      const gymTotalP = Math.max(1, Math.ceil(combinedGym.length / 25));
+      if (gymPage >= gymTotalP) gymPage = gymTotalP - 1;
+      if (gymPage < 0) gymPage = 0;
+
+      listEl.innerHTML = combinedGym.slice(gymPage * 25, (gymPage + 1) * 25).map(w => w._isSharedPending ? `
         <div class="bg-slate-900/90 border border-amber-500/35 rounded-xl p-4 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -3160,7 +3224,27 @@
           ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
         </div>
       `).join('');
+
+      if (gymTotalP > 1) {
+        listEl.innerHTML += `
+          <div class="flex items-center justify-between pt-2">
+            <button type="button" onclick="changeGymPage(-1)" ${gymPage <= 0 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none border border-slate-700 flex items-center gap-1 transition">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i> Anterior
+            </button>
+            <span class="text-xs font-mono text-slate-400">${gymPage * 25 + 1}–${Math.min((gymPage + 1) * 25, combinedGym.length)} / ${combinedGym.length}</span>
+            <button type="button" onclick="changeGymPage(1)" ${gymPage >= gymTotalP - 1 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none border border-slate-700 flex items-center gap-1 transition">
+              Siguiente <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      }
       lucide.createIcons();
+    };
+
+    window.changeGymPage = (delta) => {
+      gymPage += delta;
+      renderGymnasticsTab();
+      document.getElementById('gymList')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
     // ==========================================
@@ -3194,7 +3278,11 @@
         return;
       }
 
-      container.innerHTML = filtered.slice(0, 100).map(w => {
+      const histTotalP = Math.max(1, Math.ceil(filtered.length / 25));
+      if (historyPage >= histTotalP) historyPage = histTotalP - 1;
+      if (historyPage < 0) historyPage = 0;
+
+      container.innerHTML = filtered.slice(historyPage * 25, (historyPage + 1) * 25).map(w => {
         const repBadge = w.maxWeight && w.repBucket && REP_SERIES_CONFIG[w.repBucket]
           ? `<span class="ml-1.5 px-2 py-0.5 text-[10px] rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">${repLabels[w.repBucket] || w.repBucket}</span>`
           : '';
@@ -3222,7 +3310,27 @@
           </div>
         `;
       }).join('');
+
+      if (histTotalP > 1) {
+        container.innerHTML += `
+          <div class="flex items-center justify-between pt-2">
+            <button type="button" onclick="changeHistoryPage(-1)" ${historyPage <= 0 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none border border-slate-700 flex items-center gap-1 transition">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i> Anterior
+            </button>
+            <span class="text-xs font-mono text-slate-400">${historyPage * 25 + 1}–${Math.min((historyPage + 1) * 25, filtered.length)} / ${filtered.length}</span>
+            <button type="button" onclick="changeHistoryPage(1)" ${historyPage >= histTotalP - 1 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 disabled:opacity-35 disabled:pointer-events-none border border-slate-700 flex items-center gap-1 transition">
+              Siguiente <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      }
       lucide.createIcons();
+    };
+
+    window.changeHistoryPage = (delta) => {
+      historyPage += delta;
+      renderHistory();
+      document.getElementById('historyList')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
     // ==========================================

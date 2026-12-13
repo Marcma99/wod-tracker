@@ -907,6 +907,8 @@
     let isFilteringStrength = false;
     let syncKey = localStorage.getItem('wod_sync_key') || '';
     let unsubscribe = null;
+    let unsubscribeShared = null;
+    let sharedWorkouts = [];
     let failedAttempts = parseInt(localStorage.getItem('wod_failed_attempts') || '0', 10);
     let lockoutUntil = parseInt(localStorage.getItem('wod_lockout_until') || '0', 10);
 
@@ -1515,7 +1517,7 @@
 
     function getAutocompletePool() {
       const selectedType = document.getElementById('newType').value;
-      const historyCounts = {};
+      const historyMap = new Map();
 
       workouts.forEach(w => {
         if (!w.name) return;
@@ -1527,27 +1529,64 @@
         const isStrength = (wType === 'strength' || wType === 'weightlifting' || (w.maxWeight && w.maxWeight > 0)) && !isGym;
         const isKnownBenchmark = STANDARD_MOVEMENTS.Metcon.some(b => b.toLowerCase() === clean.toLowerCase()) || clean.startsWith('Hero WOD:');
 
-        if (selectedType === 'Gymnastics' && isGym) {
-          historyCounts[clean] = (historyCounts[clean] || 0) + 1;
-        } else if (selectedType === 'Strength' && isStrength) {
-          historyCounts[clean] = (historyCounts[clean] || 0) + 1;
-        } else if (selectedType === 'Metcon' && (isKnownBenchmark || (!isStrength && !isGym))) {
-          historyCounts[clean] = (historyCounts[clean] || 0) + 1;
+        let matchesCat = false;
+        if (selectedType === 'Gymnastics' && isGym) matchesCat = true;
+        else if (selectedType === 'Strength' && isStrength) matchesCat = true;
+        else if (selectedType === 'Metcon' && (isKnownBenchmark || (!isStrength && !isGym))) matchesCat = true;
+
+        if (matchesCat) {
+          const key = clean.toLowerCase();
+          const prev = historyMap.get(key) || { name: clean, count: 0, description: '', wodFormat: '' };
+          prev.count += 1;
+          if (!prev.description && w.description) prev.description = w.description;
+          if (!prev.wodFormat && w.wodMeta?.format && w.wodMeta.format !== 'OTHER') {
+            prev.wodFormat = w.wodMeta.format === 'TIME' ? 'Time' : (w.wodMeta.format === 'REPS' ? 'Reps' : w.wodMeta.format);
+          }
+          historyMap.set(key, prev);
         }
       });
 
       const pool = new Map();
 
-      Object.entries(historyCounts)
-        .sort((a, b) => b[1] - a[1])
-        .forEach(([name, count]) => {
-          pool.set(name.toLowerCase(), { name, source: 'history', count });
+      // 1. Entrenos compartidos entre ambos usuarios
+      sharedWorkouts.forEach(sw => {
+        if (!sw || !sw.name) return;
+        const clean = cleanTitle(sw.name);
+        const swType = (sw.type || 'Metcon').trim();
+        if (swType.toLowerCase() === selectedType.toLowerCase()) {
+          const key = clean.toLowerCase();
+          const hist = historyMap.get(key);
+          pool.set(key, {
+            name: clean,
+            source: 'shared',
+            count: hist ? hist.count : 0,
+            description: sw.description || (hist ? hist.description : ''),
+            wodFormat: sw.wodFormat || (hist ? hist.wodFormat : '')
+          });
+        }
+      });
+
+      // 2. Tu propio historial
+      Array.from(historyMap.entries())
+        .sort((a, b) => b[1].count - a[1].count)
+        .forEach(([key, info]) => {
+          if (!pool.has(key)) {
+            pool.set(key, {
+              name: info.name,
+              source: 'history',
+              count: info.count,
+              description: info.description || '',
+              wodFormat: info.wodFormat || ''
+            });
+          }
         });
 
+      // 3. Catálogo estándar
       const categoryList = STANDARD_MOVEMENTS[selectedType] || [];
       categoryList.forEach(stdName => {
-        if (!pool.has(stdName.toLowerCase())) {
-          pool.set(stdName.toLowerCase(), { name: stdName, source: selectedType, count: 0 });
+        const key = stdName.toLowerCase();
+        if (!pool.has(key)) {
+          pool.set(key, { name: stdName, source: selectedType, count: 0, description: '', wodFormat: '' });
         }
       });
 
@@ -1561,8 +1600,8 @@
       const query = input.value.trim().toLowerCase();
       const pool = getAutocompletePool();
 
-      const exactHistory = pool.find(item => item.source === 'history' && item.name.toLowerCase() === query);
-      badge.classList.toggle('hidden', !exactHistory);
+      const exactMatch = pool.find(item => (item.source === 'history' || item.source === 'shared') && item.name.toLowerCase() === query);
+      badge.classList.toggle('hidden', !exactMatch);
 
       const matches = query
         ? pool.filter(item => item.name.toLowerCase().includes(query)).slice(0, 20)
@@ -1574,12 +1613,24 @@
       }
 
       dropdown.innerHTML = matches.map(item => {
-        const tag = item.source === 'history'
-          ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${item.count}x</span>`
-          : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">${item.source}</span>`;
+        let tag = '';
+        if (item.source === 'shared') {
+          const countTxt = item.count > 0 ? ` · ${item.count}x` : '';
+          tag = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">👥 Compartido${countTxt}</span>`;
+        } else if (item.source === 'history') {
+          tag = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">${item.count}x</span>`;
+        } else {
+          tag = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 shrink-0">${item.source}</span>`;
+        }
+        const preview = item.description
+          ? `<span class="block text-[11px] text-slate-400 truncate mt-0.5">${item.description.replace(/\s+/g, ' ').slice(0, 75)}</span>`
+          : '';
         return `
-          <button type="button" onclick="selectAutocomplete('${item.name.replace(/'/g, "\\'")}')" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
-            <span class="text-sm font-medium text-slate-100">${item.name}</span>
+          <button type="button" onclick="selectAutocomplete('${item.name.replace(/'/g, "\'")}')" class="w-full px-3.5 py-2.5 text-left hover:bg-slate-800/90 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <span class="text-sm font-medium text-slate-100 block truncate">${item.name}</span>
+              ${preview}
+            </div>
             ${tag}
           </button>
         `;
@@ -1592,6 +1643,23 @@
       document.getElementById('newName').value = name;
       document.getElementById('autocompleteDropdown').classList.add('hidden');
       document.getElementById('matchBadge').classList.remove('hidden');
+
+      const pool = getAutocompletePool();
+      const matched = pool.find(item => item.name.toLowerCase() === name.toLowerCase());
+      if (matched) {
+        const descEl = document.getElementById('newDesc');
+        if (matched.description && descEl) {
+          descEl.value = matched.description;
+        }
+        const fmtEl = document.getElementById('newWodFormat');
+        if (matched.wodFormat && fmtEl && document.getElementById('newType').value === 'Metcon') {
+          if (['Time', 'AMRAP', 'Other', 'Reps'].includes(matched.wodFormat)) {
+            fmtEl.value = matched.wodFormat;
+            updateFormPlaceholders();
+          }
+        }
+      }
+
       document.getElementById('newResult').focus();
     };
 
@@ -1641,6 +1709,11 @@
         unsubscribe();
         unsubscribe = null;
       }
+      if (unsubscribeShared) {
+        unsubscribeShared();
+        unsubscribeShared = null;
+      }
+      sharedWorkouts = [];
       syncKey = '';
       workouts = [];
       localStorage.removeItem('wod_sync_key');
@@ -1701,6 +1774,52 @@
       }
     };
 
+    function sharedDocId(name) {
+      return cleanTitle(name).toLowerCase().replace(/[^a-z0-9áéíóúäöüñ]+/g, '_').replace(/^_|_$/g, '').slice(0, 80) || 'wod_item';
+    }
+
+    async function publishSharedTemplate(item) {
+      if (!syncKey || syncKey.length < 6) return;
+      const clean = cleanTitle(item.name);
+      if (!clean || GENERIC_WOD_NAMES.has(clean.toLowerCase())) return;
+      try {
+        const docId = sharedDocId(clean);
+        const payload = {
+          id: docId,
+          name: clean,
+          type: item.type || 'Metcon',
+          wodFormat: item.resultType || 'Time',
+          description: item.description || '',
+          updatedAt: Date.now()
+        };
+        await setDoc(doc(db, 'shared_wods', docId), payload, { merge: true });
+      } catch (err) {
+        console.warn('Shared template sync skipped:', err.message);
+      }
+    }
+
+    function connectSharedCatalog() {
+      if (unsubscribeShared) unsubscribeShared();
+      if (!syncKey || syncKey.length < 6) {
+        sharedWorkouts = [];
+        return;
+      }
+      const sharedRef = collection(db, 'shared_wods');
+      unsubscribeShared = onSnapshot(sharedRef, (snapshot) => {
+        sharedWorkouts = snapshot.docs.map(d => d.data());
+        localStorage.setItem('wod_shared_cache', JSON.stringify(sharedWorkouts));
+        if (!document.getElementById('view-add').classList.contains('hidden')) {
+          handleNameInput();
+        }
+      }, (err) => {
+        console.warn('Shared catalog listener:', err.code || err.message);
+        const cached = localStorage.getItem('wod_shared_cache');
+        if (cached) {
+          try { sharedWorkouts = JSON.parse(cached); } catch (_) {}
+        }
+      });
+    }
+
     function connectFirestore() {
       if (unsubscribe) unsubscribe();
 
@@ -1721,6 +1840,7 @@
       const colRef = collection(db, 'vaults', syncKey, 'workouts');
       unsubscribe = onSnapshot(colRef, (snapshot) => {
         resetFailedAttempts();
+        if (!unsubscribeShared) connectSharedCatalog();
         workouts = snapshot.docs.map(d => normalizeRecord(d.data()));
         localStorage.setItem('wod_local_cache', JSON.stringify(workouts));
         document.getElementById('syncStatusText').textContent = t('cloudActive', { n: workouts.length });
@@ -1890,6 +2010,7 @@
       if (syncKey && syncKey.length >= 6) {
         try {
           await setDoc(doc(db, 'vaults', syncKey, 'workouts', item.id), item);
+          await publishSharedTemplate(item);
           showBanner('success', 'Saved', `${name} (${result})`);
         } catch (err) {
           showBanner('error', 'Local only', err.message);
@@ -2717,6 +2838,7 @@
       if (syncKey && syncKey.length >= 6) {
         try {
           await setDoc(doc(db, 'vaults', syncKey, 'workouts', String(normalized.id)), normalized);
+          await publishSharedTemplate(normalized);
           showBanner('success', 'Actualizado', `${normalized.name} (${normalized.date})`);
         } catch (err) {
           showBanner('error', 'Guardado solo local', err.message);

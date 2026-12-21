@@ -464,12 +464,12 @@
 
         <div>
           <label id="formDescLabel" class="block text-xs text-slate-400 mb-1">Esquema de series (ej: 5x5, 6-6-6-6, E2MOM...)</label>
-          <textarea id="newDesc" rows="2" placeholder="Ej: 6-6-6-6 @ 80%" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+          <textarea id="newDesc" rows="2" oninput="autoResizeTextarea(this)" placeholder="Ej: 6-6-6-6 @ 80%" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm resize-none overflow-hidden leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
         <div>
           <label id="formCommentLabel" class="block text-xs text-slate-400 mb-1">Comentario / Sensaciones</label>
-          <input type="text" id="newComment" placeholder="Ej: Buena velocidad, subir peso la próxima" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+          <textarea id="newComment" rows="2" oninput="autoResizeTextarea(this)" placeholder="Ej: Buena velocidad, subir peso la próxima" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm resize-none overflow-hidden leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
         <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 cursor-pointer select-none">
@@ -541,12 +541,12 @@
 
         <div>
           <label data-i18n="editDescLabel" class="block text-xs text-slate-400 mb-1">Descripción / Esquema</label>
-          <textarea id="editDesc" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+          <textarea id="editDesc" rows="3" oninput="autoResizeTextarea(this)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white resize-none overflow-hidden leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
         <div>
           <label data-i18n="editCommentLabel" class="block text-xs text-slate-400 mb-1">Comentario</label>
-          <input type="text" id="editComment" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          <textarea id="editComment" rows="2" oninput="autoResizeTextarea(this)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white resize-none overflow-hidden leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
         <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 cursor-pointer select-none">
@@ -1089,6 +1089,20 @@
         }
       }
     });
+
+    window.autoResizeTextarea = (el, maxHeight = 360) => {
+      if (!el) return;
+      el.style.height = 'auto';
+      const nextHeight = Math.min(el.scrollHeight, maxHeight);
+      el.style.height = `${nextHeight}px`;
+      el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
+    };
+
+    window.initAutoResizeTextareas = (root = document) => {
+      root.querySelectorAll('textarea').forEach((ta) => {
+        window.autoResizeTextarea(ta);
+      });
+    };
 
     function cleanTitle(str) {
       return String(str || '').replace(/[\s\u00A0\u2028\u2029\t]+/g, ' ').trim();
@@ -1769,6 +1783,7 @@
         const descEl = document.getElementById('newDesc');
         if (matched.description && descEl) {
           descEl.value = matched.description;
+          autoResizeTextarea(descEl);
         }
         const fmtEl = document.getElementById('newWodFormat');
         if (matched.wodFormat && fmtEl && document.getElementById('newType').value === 'Metcon') {
@@ -2213,6 +2228,7 @@
       document.getElementById('newDate').valueAsDate = new Date();
       document.getElementById('matchBadge').classList.add('hidden');
       selectFormCategory(type);
+      initAutoResizeTextareas(document.getElementById('addWorkoutForm'));
 
       if (syncKey && syncKey.length >= 6) {
         try {
@@ -2269,6 +2285,7 @@
       if (tab === 'gymnastics') renderGymnasticsTab();
       if (tab === 'add') {
         selectFormCategory(document.getElementById('newType').value || 'Strength');
+        setTimeout(() => initAutoResizeTextareas(document.getElementById('addWorkoutForm')), 10);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     };
@@ -2407,7 +2424,7 @@
 
       document.getElementById('autocompleteDropdown').classList.add('hidden');
       document.getElementById('matchBadge').classList.remove('hidden');
-      setTimeout(() => document.getElementById('newResult').focus(), 80);
+      setTimeout(() => { initAutoResizeTextareas(document.getElementById('addWorkoutForm')); document.getElementById('newResult').focus(); }, 80);
     };
 
     window.jumpToStrengthMovement = (name) => {
@@ -2538,7 +2555,7 @@
                 ${rLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${rLabel}</span>` : ''}
                 ${prBadgeHtml(w)}
               </div>
-              ${w.comment ? `<p class="text-[11px] text-amber-300/85 italic truncate mt-0.5">💬 ${w.comment}</p>` : ''}
+              ${w.comment ? `<p class="text-[11px] text-amber-300/85 italic whitespace-pre-line break-words mt-0.5">💬 ${w.comment}</p>` : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 font-bold text-xs text-white">
@@ -2851,7 +2868,7 @@
                 <span class="font-bold text-emerald-400 mr-2">${e.maxWeight} kg</span>
                 ${rLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${rLabel}</span>` : ''}
                 ${prBadgeHtml(e)}
-                ${e.comment ? `<span class="block sm:inline sm:ml-2 text-xs text-amber-300/90 italic truncate">💬 ${e.comment}</span>` : ''}
+                ${e.comment ? `<span class="block sm:inline sm:ml-2 text-xs text-amber-300/90 italic whitespace-pre-line break-words">💬 ${e.comment}</span>` : ''}
               </div>
               <button type="button" onclick="openEditWorkout('${String(e.id).replace(/'/g, "\'")}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 shrink-0 transition" title="Editar">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -3130,7 +3147,7 @@
               </div>
             </div>
             ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
-            ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
+            ${w.comment ? `<p class="text-xs text-amber-300/90 italic whitespace-pre-line break-words">💬 ${w.comment}</p>` : ''}
           </div>
         `;
       }).join('');
@@ -3340,7 +3357,7 @@
             </div>
           </div>
           ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
-          ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
+          ${w.comment ? `<p class="text-xs text-amber-300/90 italic whitespace-pre-line break-words">💬 ${w.comment}</p>` : ''}
         </div>
       `).join('');
 
@@ -3425,7 +3442,7 @@
               </div>
             </div>
             ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
-            ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
+            ${w.comment ? `<p class="text-xs text-amber-300/90 italic whitespace-pre-line break-words">💬 ${w.comment}</p>` : ''}
           </div>
         `;
       }).join('');
@@ -3470,6 +3487,7 @@
       const editPrCb = document.getElementById('editManualPr');
       if (editPrCb) editPrCb.checked = Boolean(w.isPr || w.autoPr);
       document.getElementById('editWorkoutModal').classList.remove('hidden');
+      setTimeout(() => initAutoResizeTextareas(document.getElementById('editWorkoutModal')), 10);
     };
 
     window.closeEditModal = () => {

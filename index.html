@@ -54,7 +54,7 @@
         <label class="cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 transition" title="Subir Excel / CSV">
           <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-400"></i>
           <span data-i18n="uploadBtn" class="hidden sm:inline">Subir Excel</span>
-          <input type="file" id="fileInput" class="hidden" accept=".xlsx,.xls,.csv,.tsv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+          <input type="file" id="fileInput" class="hidden" accept=".json,.xlsx,.xls,.csv,.tsv,application/json,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
         </label>
 
         <button onclick="exportData()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1.5 transition" title="Backup JSON">
@@ -464,12 +464,12 @@
 
         <div>
           <label id="formDescLabel" class="block text-xs text-slate-400 mb-1">Esquema de series (ej: 5x5, 6-6-6-6, E2MOM...)</label>
-          <textarea id="newDesc" rows="2" oninput="autoResizeTextarea(this)" placeholder="Ej: 6-6-6-6 @ 80%" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm resize-none overflow-hidden leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
+          <textarea id="newDesc" rows="2" placeholder="Ej: 6-6-6-6 @ 80%" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
         <div>
           <label id="formCommentLabel" class="block text-xs text-slate-400 mb-1">Comentario / Sensaciones</label>
-          <textarea id="newComment" rows="2" oninput="autoResizeTextarea(this)" placeholder="Ej: Buena velocidad, subir peso la próxima" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm resize-none overflow-hidden leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
+          <input type="text" id="newComment" placeholder="Ej: Buena velocidad, subir peso la próxima" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
 
         <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 cursor-pointer select-none">
@@ -541,12 +541,12 @@
 
         <div>
           <label data-i18n="editDescLabel" class="block text-xs text-slate-400 mb-1">Descripción / Esquema</label>
-          <textarea id="editDesc" rows="3" oninput="autoResizeTextarea(this)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white resize-none overflow-hidden leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
+          <textarea id="editDesc" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
         <div>
           <label data-i18n="editCommentLabel" class="block text-xs text-slate-400 mb-1">Comentario</label>
-          <textarea id="editComment" rows="2" oninput="autoResizeTextarea(this)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white resize-none overflow-hidden leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
+          <input type="text" id="editComment" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
         </div>
 
         <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 cursor-pointer select-none">
@@ -1090,20 +1090,6 @@
       }
     });
 
-    window.autoResizeTextarea = (el, maxHeight = 360) => {
-      if (!el) return;
-      el.style.height = 'auto';
-      const nextHeight = Math.min(el.scrollHeight, maxHeight);
-      el.style.height = `${nextHeight}px`;
-      el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
-    };
-
-    window.initAutoResizeTextareas = (root = document) => {
-      root.querySelectorAll('textarea').forEach((ta) => {
-        window.autoResizeTextarea(ta);
-      });
-    };
-
     function cleanTitle(str) {
       return String(str || '').replace(/[\s\u00A0\u2028\u2029\t]+/g, ' ').trim();
     }
@@ -1435,6 +1421,179 @@
       return clean;
     }
 
+    const DERIVED_MOVEMENT_SPECS = [
+      { name: "Thruster",          pat: /\bthruster(?:s)?\b/i,                               aliases: ["thruster", "thrusters"], maxKg: 60, allowImplementSplit: true, dbMaxWeight: 22.5 },
+      { name: "Sandbag",           pat: /\b(?:sandbag|sb)\b/i,                               aliases: ["sandbag", "sb", "sakki", "säkki"], maxKg: 75, allowImplementSplit: false },
+      { name: "Farmers Carry",     pat: /\bfarmer(?:'s)?\s*carry\b|\bfarmers\b/i,            aliases: ["farmer carry", "farmer's carry", "farmers carry", "farmers", "farmer"], maxKg: 45, allowImplementSplit: false },
+      { name: "Goblet Squat",      pat: /\bgoblet\b/i,                                       aliases: ["goblet"], maxKg: 40, allowImplementSplit: false },
+      { name: "Hang Power Snatch", pat: /\bhang\s+power\s+snatch\b|\bhps\b|\bpsn\b|\bhspn\b/i, aliases: ["hang power snatch", "hps", "psn", "hspn"], maxKg: 60, allowImplementSplit: true, dbMaxWeight: 22.5 },
+      { name: "Yoke",              pat: /\byoke\b/i,                                         aliases: ["yoke"], maxKg: 250, allowImplementSplit: false },
+      { name: "Hang Power Clean",  pat: /\bhang\s+power\s+clean\b|\bhpc\b/i,                 aliases: ["hang power clean", "hpc"], maxKg: 70, allowImplementSplit: true, dbMaxWeight: 25 },
+      { name: "Hang Snatch",       pat: /\b(?:high\s+)?hang\s+(?:squat\s+)?snatch\b/i,       aliases: ["hang snatch", "high hang snatch", "hang squat snatch"], maxKg: 60, allowImplementSplit: true, dbMaxWeight: 22.5 },
+      { name: "Squat Clean",       pat: /\b(?:hang\s+)?squat\s+clean\b/i,                    aliases: ["squat clean", "hang squat clean"], maxKg: 80, allowImplementSplit: true, dbMaxWeight: 25 },
+      { name: "Squat Snatch",      pat: /\b(?:hang\s+)?squat\s+snatch\b/i,                   aliases: ["squat snatch", "hang squat snatch"], maxKg: 60, allowImplementSplit: true, dbMaxWeight: 22.5 }
+    ];
+
+    function detectImplementBBorDB(textContext, weight, spec) {
+      if (!spec || !spec.allowImplementSplit) return "";
+      const txt = String(textContext || "").toLowerCase();
+      // 1. Señales explícitas de mancuerna (DB / Dumbbell / 2x / Käsipaino)
+      if (/\b(?:db|dbs|dumbbell|dumbbells|käsipaino|kasipaino|kp|single[\s-]arm|sa\s+|one[\s-]arm|alternating|alt\.)\b/i.test(txt) || /\b2\s*x\s*\d/i.test(txt)) {
+        return " (DB)";
+      }
+      // 2. Señales explícitas de barra (BB / Barbell / Tanko)
+      if (/\b(?:bb|barbell|tanko|from\s+(?:the\s+)?rack|from\s+ground)\b/i.test(txt)) {
+        return " (BB)";
+      }
+      // 3. Heurística por peso si no hay etiqueta explícita
+      if (typeof weight === "number" && weight > 0) {
+        if (weight <= (spec.dbMaxWeight || 22.5) && /\b(?:2x|pair|each|per\s+hand|per\s+arm)\b/i.test(txt)) {
+          return " (DB)";
+        }
+        return " (BB)";
+      }
+      return " (BB)";
+    }
+
+    function parseWeightsFromSnippet(text, maxKg) {
+      if (!text) return [];
+      const out = [];
+      const kgRe = /(?:2\s*x\s*)?(\d+(?:[.,]\d+)?)\s*(?:kg|kilo)\b/gi;
+      let m;
+      while ((m = kgRe.exec(text)) !== null) {
+        const v = parseFloat(m[1].replace(",", "."));
+        if (v >= 2 && v <= maxKg) out.push(v);
+      }
+      const atRe = /@\s*(?:2\s*x\s*)?(\d+(?:[.,]\d+)?)(?!\s*(?:m\b|cm\b|sec|sek|%|rpm|cal|min|s\b))/gi;
+      while ((m = atRe.exec(text)) !== null) {
+        const v = parseFloat(m[1].replace(",", "."));
+        if (v >= 4 && v <= maxKg) out.push(v);
+      }
+      return out;
+    }
+
+    function detectEmbeddedRepBucket(desc, comm, aliases) {
+      const lines = String(desc || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        const low = line.toLowerCase();
+        if (!aliases.some(a => new RegExp(`\\b${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(low))) continue;
+
+        const plusPair = low.match(/^(\d{1,2})\s*\+\s*(\d{1,2})\b/);
+        if (plusPair) return bucketReps(parseInt(plusPair[1], 10));
+
+        for (const a of aliases) {
+          const esc = a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const beforeMov = low.match(new RegExp(`\\b(\\d{1,3})\\s+(?:[a-z0-9/]+\\s+){0,4}${esc}\\b`, "i"));
+          if (beforeMov) {
+            const n = parseInt(beforeMov[1], 10);
+            if (n > 0 && n <= 300) return bucketReps(n);
+          }
+        }
+      }
+
+      const dashScheme = String(desc || "").match(/\b(\d{1,2})(?:\s*-\s*(\d{1,2})){1,7}\b/);
+      if (dashScheme) {
+        const nums = dashScheme[0].split("-").map(x => parseInt(x.trim(), 10)).filter(n => n > 0 && n <= 30);
+        if (nums.length >= 2) return bucketReps(Math.min(...nums));
+      }
+
+      for (const a of aliases) {
+        const esc = a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const commRep = String(comm || "").match(new RegExp(`\\b(\\d{1,3})\\s+${esc}\\b`, "i"));
+        if (commRep) {
+          const n = parseInt(commRep[1], 10);
+          if (n > 0 && n <= 300) return bucketReps(n);
+        }
+      }
+      return "other";
+    }
+
+    function extractEmbeddedMovements(w) {
+      const nameClean = cleanTitle(w.name);
+      const desc = String(w.description || "");
+      const comm = String(w.comment || "");
+      const fullText = `${nameClean}\n${desc}\n${comm}`;
+      const derived = [];
+
+      const rawBlocks = desc.split(/(?:^|\n)([A-D])\.\s*(?=\n|$)/);
+      const blockMap = {};
+      if (rawBlocks.length > 1) {
+        for (let i = 1; i < rawBlocks.length; i += 2) {
+          blockMap[rawBlocks[i].toUpperCase()] = rawBlocks[i + 1] || "";
+        }
+      }
+
+      for (const spec of DERIVED_MOVEMENT_SPECS) {
+        if (nameClean.toLowerCase() === spec.name.toLowerCase() && w.maxWeight > 0) continue;
+        if (!spec.pat.test(fullText)) continue;
+
+        let weight = null;
+        let matchedContext = fullText;
+        const tLow = (w.type || "").toLowerCase();
+        if ((tLow === "strength" || tLow === "weightlifting") && typeof w.maxWeight === "number" && w.maxWeight > 0 && w.maxWeight <= spec.maxKg) {
+          weight = w.maxWeight;
+        }
+
+        if (weight === null && Object.keys(blockMap).length > 0 && comm) {
+          for (const [letter, bText] of Object.entries(blockMap)) {
+            if (spec.pat.test(bText)) {
+              for (const cLine of comm.split(/\r?\n/)) {
+                if (new RegExp(`^${letter}[\)\s:.-]`, "i").test(cLine.trim())) {
+                  const ws = parseWeightsFromSnippet(cLine, spec.maxKg);
+                  if (ws.length > 0) {
+                    weight = Math.max(...ws);
+                    matchedContext = `${bText}\n${cLine}`;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        if (weight === null && comm) {
+          for (const seg of comm.split(/[\r\n,;]+/)) {
+            if (spec.pat.test(seg)) {
+              const ws = parseWeightsFromSnippet(seg, spec.maxKg);
+              if (ws.length > 0) {
+                weight = Math.max(...ws);
+                matchedContext = `${desc}\n${seg}`;
+                break;
+              }
+            }
+          }
+        }
+
+        if (weight === null && comm) {
+          const commLines = comm.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          const allWs = [];
+          for (const l of commLines) {
+            if (/\b(?:dl|deadlift|yoke|plank|row|soutu|ski|bike|box|ww)\b/i.test(l) && !spec.pat.test(l)) continue;
+            allWs.push(...parseWeightsFromSnippet(l, spec.maxKg));
+          }
+          if (allWs.length > 0) weight = Math.max(...allWs);
+        }
+
+        if (weight !== null && weight > 0) {
+          const repBucket = detectEmbeddedRepBucket(desc, comm, spec.aliases);
+          const suffix = detectImplementBBorDB(matchedContext, weight, spec);
+          derived.push({
+            id: w.id,
+            date: w.date,
+            name: `${spec.name}${suffix}`,
+            type: "Strength",
+            result: `${weight} kg`,
+            maxWeight: weight,
+            repBucket,
+            description: `[${nameClean}] ${desc.split(/\r?\n/).filter(Boolean).slice(0, 3).join(" · ")}`,
+            comment: comm,
+            isDerivedStat: true
+          });
+        }
+      }
+      return derived;
+    }
+
     function normalizeRecord(raw) {
       const name = enrichWorkoutName(raw.name, raw.description);
       const updated = { ...raw, name };
@@ -1444,6 +1603,7 @@
       }
       updated.wodMeta = classifyWodResult(updated);
       updated.gymMeta = detectGymSkill(updated);
+      updated.derivedStrength = extractEmbeddedMovements(updated);
       return updated;
     }
 
@@ -1783,7 +1943,6 @@
         const descEl = document.getElementById('newDesc');
         if (matched.description && descEl) {
           descEl.value = matched.description;
-          autoResizeTextarea(descEl);
         }
         const fmtEl = document.getElementById('newWodFormat');
         if (matched.wodFormat && fmtEl && document.getElementById('newType').value === 'Metcon') {
@@ -2097,63 +2256,91 @@
       showBanner('info', `"${file.name}"...`, 'Parsing...');
 
       try {
-        const buffer = await file.arrayBuffer();
-        let rows = [];
-
-        const workbook = XLSX.read(buffer, { type: 'array' });
-        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
-
-        if (!rows || rows.length === 0) {
-          const text = new TextDecoder('utf-8').decode(buffer);
-          const wbText = XLSX.read(text, { type: 'string' });
-          rows = XLSX.utils.sheet_to_json(wbText.Sheets[wbText.SheetNames[0]], { defval: '' });
-        }
-
-        if (!rows || rows.length === 0) {
-          showBanner('error', 'Empty file', 'No rows found.');
-          e.target.value = '';
-          return;
-        }
-
+        const fileNameLow = (file.name || '').toLowerCase();
+        const isJsonFile = fileNameLow.endsWith('.json') || (file.type && file.type.includes('json'));
         const parsed = [];
-        rows.forEach((r, idx) => {
-          const getCol = (names) => {
-            const key = Object.keys(r).find(k => names.includes(k.trim().toLowerCase()));
-            return key ? r[key] : '';
-          };
 
-          const rawName = String(getCol(['workout name', 'workout', 'name', 'movimiento', 'ejercicio'])).trim();
-          const rawDate = getCol(['happened at', 'date', 'fecha']);
-          if (!rawName && !rawDate) return;
+        if (isJsonFile) {
+          const text = await file.text();
+          let data = JSON.parse(text);
+          if (!Array.isArray(data)) {
+            if (data && Array.isArray(data.workouts)) data = data.workouts;
+            else throw new Error('JSON inválido: se esperaba una lista de entrenamientos.');
+          }
+          data.forEach((raw, idx) => {
+            if (!raw || (!raw.name && !raw.date)) return;
+            const dateISO = parseDateValue(raw.date);
+            const id = String(raw.id || `${dateISO}_${String(raw.name || 'Workout').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}_${idx}`);
+            parsed.push(normalizeRecord({
+              ...raw,
+              id,
+              date: dateISO,
+              name: raw.name || 'Workout',
+              type: raw.type || 'Workout',
+              resultType: raw.resultType || '',
+              result: raw.result || '',
+              description: raw.description || '',
+              comment: raw.comment || ''
+            }));
+          });
+        } else {
+          const buffer = await file.arrayBuffer();
+          let rows = [];
 
-          const idRaw = String(getCol(['id'])).trim();
-          const dateISO = parseDateValue(rawDate);
-          const result = String(getCol(['result', 'resultado', 'score'])).trim();
-          const resultType = String(getCol(['result type', 'result_type'])).trim();
-          const type = String(getCol(['workout type', 'type', 'tipo']) || 'Workout').trim();
-          const description = String(getCol(['workout description', 'description', 'descripcion'])).trim();
-          const comment = String(getCol(['comment', 'notes', 'comentarios', 'notas'])).trim();
+          const workbook = XLSX.read(buffer, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
 
-          const id = idRaw || `${dateISO}_${rawName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}_${idx}`;
+          if (!rows || rows.length === 0) {
+            const text = new TextDecoder('utf-8').decode(buffer);
+            const wbText = XLSX.read(text, { type: 'string' });
+            rows = XLSX.utils.sheet_to_json(wbText.Sheets[wbText.SheetNames[0]], { defval: '' });
+          }
 
-          parsed.push(normalizeRecord({
-            id,
-            date: dateISO,
-            name: rawName || 'Workout',
-            type,
-            resultType,
-            result,
-            description,
-            comment
-          }));
-        });
+          if (!rows || rows.length === 0) {
+            showBanner('error', 'Empty file', 'No rows found.');
+            e.target.value = '';
+            return;
+          }
 
-        if (parsed.length === 0) {
-          const detectedCols = Object.keys(rows[0]).join(', ');
-          showBanner('error', 'Unknown columns', detectedCols);
-          e.target.value = '';
-          return;
+          rows.forEach((r, idx) => {
+            const getCol = (names) => {
+              const key = Object.keys(r).find(k => names.includes(k.trim().toLowerCase()));
+              return key ? r[key] : '';
+            };
+
+            const rawName = String(getCol(['workout name', 'workout', 'name', 'movimiento', 'ejercicio'])).trim();
+            const rawDate = getCol(['happened at', 'date', 'fecha']);
+            if (!rawName && !rawDate) return;
+
+            const idRaw = String(getCol(['id'])).trim();
+            const dateISO = parseDateValue(rawDate);
+            const result = String(getCol(['result', 'resultado', 'score'])).trim();
+            const resultType = String(getCol(['result type', 'result_type'])).trim();
+            const type = String(getCol(['workout type', 'type', 'tipo']) || 'Workout').trim();
+            const description = String(getCol(['workout description', 'description', 'descripcion'])).trim();
+            const comment = String(getCol(['comment', 'notes', 'comentarios', 'notas'])).trim();
+
+            const id = idRaw || `${dateISO}_${rawName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}_${idx}`;
+
+            parsed.push(normalizeRecord({
+              id,
+              date: dateISO,
+              name: rawName || 'Workout',
+              type,
+              resultType,
+              result,
+              description,
+              comment
+            }));
+          });
+
+          if (parsed.length === 0) {
+            const detectedCols = Object.keys(rows[0]).join(', ');
+            showBanner('error', 'Unknown columns', detectedCols);
+            e.target.value = '';
+            return;
+          }
         }
 
         const map = new Map(workouts.map(w => [w.id, w]));
@@ -2228,7 +2415,6 @@
       document.getElementById('newDate').valueAsDate = new Date();
       document.getElementById('matchBadge').classList.add('hidden');
       selectFormCategory(type);
-      initAutoResizeTextareas(document.getElementById('addWorkoutForm'));
 
       if (syncKey && syncKey.length >= 6) {
         try {
@@ -2285,7 +2471,6 @@
       if (tab === 'gymnastics') renderGymnasticsTab();
       if (tab === 'add') {
         selectFormCategory(document.getElementById('newType').value || 'Strength');
-        setTimeout(() => initAutoResizeTextareas(document.getElementById('addWorkoutForm')), 10);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     };
@@ -2331,7 +2516,7 @@
       workouts.forEach(w => { w.autoPr = false; });
 
       // Sort chronologically (oldest to newest) to detect progressive PRs
-      const chrono = [...workouts].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const chrono = [...workouts, ...workouts.flatMap(w => w.derivedStrength || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
       // Track best strength weight per (movement_lowercase + repBucket)
       const bestStrength = new Map();
@@ -2424,7 +2609,7 @@
 
       document.getElementById('autocompleteDropdown').classList.add('hidden');
       document.getElementById('matchBadge').classList.remove('hidden');
-      setTimeout(() => { initAutoResizeTextareas(document.getElementById('addWorkoutForm')); document.getElementById('newResult').focus(); }, 80);
+      setTimeout(() => document.getElementById('newResult').focus(), 80);
     };
 
     window.jumpToStrengthMovement = (name) => {
@@ -2555,7 +2740,7 @@
                 ${rLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${rLabel}</span>` : ''}
                 ${prBadgeHtml(w)}
               </div>
-              ${w.comment ? `<p class="text-[11px] text-amber-300/85 italic whitespace-pre-line break-words mt-0.5">💬 ${w.comment}</p>` : ''}
+              ${w.comment ? `<p class="text-[11px] text-amber-300/85 italic truncate mt-0.5">💬 ${w.comment}</p>` : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 font-bold text-xs text-white">
@@ -2593,6 +2778,19 @@
       renderHistory();
     }
 
+    function getAllStrengthRecords() {
+      const list = [];
+      workouts.forEach(w => {
+        if (typeof w.maxWeight === "number" && !isNaN(w.maxWeight) && w.maxWeight > 0) {
+          list.push(w);
+        }
+        if (Array.isArray(w.derivedStrength) && w.derivedStrength.length > 0) {
+          list.push(...w.derivedStrength);
+        }
+      });
+      return list;
+    }
+
     function populateMovementSelector() {
       const hiddenInput = document.getElementById('movementSelect');
       const visibleInput = document.getElementById('strengthSearchInput');
@@ -2602,8 +2800,7 @@
       const latestDateByKey = {};
       const canonicalDisplay = {};
 
-      // workouts ya está ordenado de más reciente a más antiguo
-      workouts.forEach(w => {
+      getAllStrengthRecords().forEach(w => {
         const clean = cleanTitle(w.name);
         if (w.maxWeight && w.maxWeight > 0 && !GENERIC_WOD_NAMES.has(clean.toLowerCase())) {
           const key = clean.toLowerCase();
@@ -2675,7 +2872,7 @@
 
       const repLabels = I18N[currentLang]?.repLabels || I18N.es.repLabels;
 
-      const allEntries = workouts
+      const allEntries = getAllStrengthRecords()
         .filter(w => cleanTitle(w.name).toLowerCase() === movement.toLowerCase() && typeof w.maxWeight === 'number' && !isNaN(w.maxWeight) && w.maxWeight > 0)
         .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
@@ -2868,7 +3065,7 @@
                 <span class="font-bold text-emerald-400 mr-2">${e.maxWeight} kg</span>
                 ${rLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${rLabel}</span>` : ''}
                 ${prBadgeHtml(e)}
-                ${e.comment ? `<span class="block sm:inline sm:ml-2 text-xs text-amber-300/90 italic whitespace-pre-line break-words">💬 ${e.comment}</span>` : ''}
+                ${e.comment ? `<span class="block sm:inline sm:ml-2 text-xs text-amber-300/90 italic truncate">💬 ${e.comment}</span>` : ''}
               </div>
               <button type="button" onclick="openEditWorkout('${String(e.id).replace(/'/g, "\'")}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 shrink-0 transition" title="Editar">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -3147,7 +3344,7 @@
               </div>
             </div>
             ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
-            ${w.comment ? `<p class="text-xs text-amber-300/90 italic whitespace-pre-line break-words">💬 ${w.comment}</p>` : ''}
+            ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
           </div>
         `;
       }).join('');
@@ -3357,7 +3554,7 @@
             </div>
           </div>
           ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
-          ${w.comment ? `<p class="text-xs text-amber-300/90 italic whitespace-pre-line break-words">💬 ${w.comment}</p>` : ''}
+          ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
         </div>
       `).join('');
 
@@ -3442,7 +3639,7 @@
               </div>
             </div>
             ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
-            ${w.comment ? `<p class="text-xs text-amber-300/90 italic whitespace-pre-line break-words">💬 ${w.comment}</p>` : ''}
+            ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
           </div>
         `;
       }).join('');
@@ -3487,7 +3684,6 @@
       const editPrCb = document.getElementById('editManualPr');
       if (editPrCb) editPrCb.checked = Boolean(w.isPr || w.autoPr);
       document.getElementById('editWorkoutModal').classList.remove('hidden');
-      setTimeout(() => initAutoResizeTextareas(document.getElementById('editWorkoutModal')), 10);
     };
 
     window.closeEditModal = () => {

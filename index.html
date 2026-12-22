@@ -3127,7 +3127,16 @@
       const seasonPool = allEntries.filter(e => {
         if (!(e.date || '').startsWith(currentYearStr)) return false;
         if (selectedRepFilter !== 'ALL') {
+          if (isCarryChart) {
+            const d = e.carryBucket || detectCarryBucket(e) || 'none';
+            return d === selectedRepFilter;
+          }
           return (e.repBucket || 'other') === selectedRepFilter;
+        }
+        if (isCarryChart) {
+          const d = e.carryBucket || detectCarryBucket(e) || 'none';
+          const prD = prEntry.carryBucket || detectCarryBucket(prEntry) || 'none';
+          return d === prD;
         }
         return (e.repBucket || 'other') === (prEntry.repBucket || 'other');
       });
@@ -3176,12 +3185,21 @@
 
       const visibleEntries = allEntries.filter(e => {
         if ((e.date || '') < cutoffISO) return false;
-        if (selectedRepFilter !== 'ALL' && (e.repBucket || 'other') !== selectedRepFilter) return false;
+        if (selectedRepFilter !== 'ALL') {
+          if (isCarryChart) {
+            const d = e.carryBucket || detectCarryBucket(e) || 'none';
+            if (d !== selectedRepFilter) return false;
+          } else {
+            if ((e.repBucket || 'other') !== selectedRepFilter) return false;
+          }
+        }
         return true;
       });
 
       const rangeNames = { '1Y': t('range1Y'), '2Y': t('range2Y'), '3Y': t('range3Y'), 'ALL': t('rangeAll') };
-      const repFilterName = selectedRepFilter === 'ALL' ? t('allRepsLabel') : (repLabels[selectedRepFilter] || '');
+      const repFilterName = selectedRepFilter === 'ALL'
+        ? t('allRepsLabel')
+        : (isCarryChart ? (CARRY_LABELS[selectedRepFilter] || selectedRepFilter) : (repLabels[selectedRepFilter] || ''));
       subtitleEl.textContent = `${repFilterName} · ${rangeNames[selectedTimeRange]} (${visibleEntries.length} ${t('sessionsWord')})`;
 
       const uniqueDates = [...new Set(visibleEntries.map(e => e.date || ''))].sort();

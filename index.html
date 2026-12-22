@@ -465,6 +465,7 @@
             <label class="block text-xs text-slate-400 mb-1">Distancia (Carry)</label>
             <select id="newCarryMeters" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
               <option value="">Auto</option>
+              <option value="none">none (sin metros)</option>
               <option value="10m">10 m</option>
               <option value="20m">20 m</option>
               <option value="30m">30 m</option>
@@ -532,7 +533,7 @@
 
         <div>
           <label data-i18n="editNameLabel" class="block text-xs text-slate-400 mb-1">Nombre</label>
-          <input type="text" id="editName" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          <input type="text" id="editName" required oninput="toggleEditCarryMetersField(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -563,6 +564,7 @@
           <label class="block text-xs text-slate-400 mb-1">Distancia (Carry)</label>
           <select id="editCarryMeters" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
             <option value="">Auto</option>
+            <option value="none">none (sin metros)</option>
             <option value="10m">10 m</option>
             <option value="20m">20 m</option>
             <option value="30m">30 m</option>
@@ -1045,14 +1047,16 @@
       "100m":  { color: "#14b8a6", order: 10, meters: 100 },
       "110m":  { color: "#e11d48", order: 11, meters: 110 },
       "120m":  { color: "#eab308", order: 12, meters: 120 },
-      "120m+": { color: "#94a3b8", order: 13, meters: 150 }
+      "120m+": { color: "#94a3b8", order: 13, meters: 150 },
+      "none":  { color: "#64748b", order: 14, meters: 0 }
     };
 
     const CARRY_LABELS = {
       "10m": "10 m", "20m": "20 m", "30m": "30 m", "40m": "40 m",
       "50m": "50 m", "60m": "60 m", "70m": "70 m", "80m": "80 m",
       "90m": "90 m", "100m": "100 m", "110m": "110 m", "120m": "120 m",
-      "120m+": "Más de 120 m"
+      "120m+": "Más de 120 m",
+      "none": "none"
     };
 
     function bucketCarryMeters(meters) {
@@ -1064,13 +1068,14 @@
     }
 
     function detectCarryBucket(w) {
+      if (w.carryBucket === 'none') return 'none';
       if (w.carryBucket && CARRY_DISTANCE_CONFIG[w.carryBucket]) return w.carryBucket;
       const text = `${w.description || ''} ${w.result || ''} ${w.comment || ''}`;
-      const mMatch = text.match(/(\d{1,3})\s*(?:m|mts|meters?|metres?)/i);
+      const mMatch = text.match(/\b(\d{1,3})\s*(?:m|mts|meters?|metres?)\b/i);
       if (mMatch) {
         return bucketCarryMeters(parseInt(mMatch[1], 10));
       }
-      return null;
+      return 'none';
     }
 
     const REP_SERIES_CONFIG = {
@@ -1486,7 +1491,7 @@
 
       if (clean.toLowerCase() === 'hero wod') clean = 'Hero WOD';
       if (clean.toLowerCase() === 'mypowerfix') clean = 'My Power Fix';
-      if (/^farmer(?:'s)?\s*carry$/i.test(clean) || /^farmers$/i.test(clean)) clean = "Farmer's carry";
+      if (/^farmer'?s?\s+carry$/i.test(clean) || /^farmers$/i.test(clean)) clean = "Farmer's carry";
       if (/^yoke(?:\s+carry)?$/i.test(clean)) clean = 'Yoke carry';
 
       if (clean === 'Hero WOD' && description) {
@@ -3037,8 +3042,8 @@
       if (isCarryChart) {
         const bestByDist = {};
         allEntries.forEach(entry => {
-          const d = entry.carryBucket || detectCarryBucket(entry);
-          if (d && CARRY_DISTANCE_CONFIG[d]) {
+          const d = entry.carryBucket || detectCarryBucket(entry) || 'none';
+          if (CARRY_DISTANCE_CONFIG[d]) {
             if (!bestByDist[d] || entry.maxWeight > bestByDist[d].maxWeight) bestByDist[d] = entry;
           }
         });
@@ -3865,7 +3870,7 @@
       if (editCarryWrap && editCarrySel) {
         if (isCarryMovement(w.name)) {
           editCarryWrap.classList.remove('hidden');
-          editCarrySel.value = w.carryBucket || '';
+          editCarrySel.value = w.carryBucket || detectCarryBucket(w) || 'none';
         } else {
           editCarryWrap.classList.add('hidden');
           editCarrySel.value = '';
@@ -3876,6 +3881,18 @@
       const editPrCb = document.getElementById('editManualPr');
       if (editPrCb) editPrCb.checked = Boolean(w.isPr || w.autoPr);
       document.getElementById('editWorkoutModal').classList.remove('hidden');
+    };
+
+    window.toggleEditCarryMetersField = (nameVal) => {
+      const editCarryWrap = document.getElementById('editCarryMetersWrapper');
+      const editCarrySel = document.getElementById('editCarryMeters');
+      if (!editCarryWrap || !editCarrySel) return;
+      if (isCarryMovement(nameVal)) {
+        editCarryWrap.classList.remove('hidden');
+      } else {
+        editCarryWrap.classList.add('hidden');
+        editCarrySel.value = '';
+      }
     };
 
     window.closeEditModal = () => {
@@ -3909,8 +3926,8 @@
         delete updatedRaw.repBucket;
       }
       const editCarryHint = document.getElementById('editCarryMeters')?.value || '';
-      if (editCarryHint && isCarryMovement(updatedRaw.name)) {
-        updatedRaw.carryBucket = editCarryHint;
+      if (isCarryMovement(updatedRaw.name)) {
+        updatedRaw.carryBucket = editCarryHint || detectCarryBucket(updatedRaw) || 'none';
       } else {
         delete updatedRaw.carryBucket;
       }

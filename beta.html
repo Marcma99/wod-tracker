@@ -54,7 +54,7 @@
         <label class="cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 transition" title="Subir Excel / CSV">
           <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-400"></i>
           <span data-i18n="uploadBtn" class="hidden sm:inline">Subir Excel</span>
-          <input type="file" id="fileInput" class="hidden" accept=".xlsx,.xls,.csv,.tsv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+          <input type="file" id="fileInput" class="hidden" accept=".json,.xlsx,.xls,.csv,.tsv,application/json,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
         </label>
 
         <button onclick="exportData()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1.5 transition" title="Backup JSON">
@@ -2256,63 +2256,91 @@
       showBanner('info', `"${file.name}"...`, 'Parsing...');
 
       try {
-        const buffer = await file.arrayBuffer();
-        let rows = [];
-
-        const workbook = XLSX.read(buffer, { type: 'array' });
-        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
-
-        if (!rows || rows.length === 0) {
-          const text = new TextDecoder('utf-8').decode(buffer);
-          const wbText = XLSX.read(text, { type: 'string' });
-          rows = XLSX.utils.sheet_to_json(wbText.Sheets[wbText.SheetNames[0]], { defval: '' });
-        }
-
-        if (!rows || rows.length === 0) {
-          showBanner('error', 'Empty file', 'No rows found.');
-          e.target.value = '';
-          return;
-        }
-
+        const fileNameLow = (file.name || '').toLowerCase();
+        const isJsonFile = fileNameLow.endsWith('.json') || (file.type && file.type.includes('json'));
         const parsed = [];
-        rows.forEach((r, idx) => {
-          const getCol = (names) => {
-            const key = Object.keys(r).find(k => names.includes(k.trim().toLowerCase()));
-            return key ? r[key] : '';
-          };
 
-          const rawName = String(getCol(['workout name', 'workout', 'name', 'movimiento', 'ejercicio'])).trim();
-          const rawDate = getCol(['happened at', 'date', 'fecha']);
-          if (!rawName && !rawDate) return;
+        if (isJsonFile) {
+          const text = await file.text();
+          let data = JSON.parse(text);
+          if (!Array.isArray(data)) {
+            if (data && Array.isArray(data.workouts)) data = data.workouts;
+            else throw new Error('JSON inválido: se esperaba una lista de entrenamientos.');
+          }
+          data.forEach((raw, idx) => {
+            if (!raw || (!raw.name && !raw.date)) return;
+            const dateISO = parseDateValue(raw.date);
+            const id = String(raw.id || `${dateISO}_${String(raw.name || 'Workout').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}_${idx}`);
+            parsed.push(normalizeRecord({
+              ...raw,
+              id,
+              date: dateISO,
+              name: raw.name || 'Workout',
+              type: raw.type || 'Workout',
+              resultType: raw.resultType || '',
+              result: raw.result || '',
+              description: raw.description || '',
+              comment: raw.comment || ''
+            }));
+          });
+        } else {
+          const buffer = await file.arrayBuffer();
+          let rows = [];
 
-          const idRaw = String(getCol(['id'])).trim();
-          const dateISO = parseDateValue(rawDate);
-          const result = String(getCol(['result', 'resultado', 'score'])).trim();
-          const resultType = String(getCol(['result type', 'result_type'])).trim();
-          const type = String(getCol(['workout type', 'type', 'tipo']) || 'Workout').trim();
-          const description = String(getCol(['workout description', 'description', 'descripcion'])).trim();
-          const comment = String(getCol(['comment', 'notes', 'comentarios', 'notas'])).trim();
+          const workbook = XLSX.read(buffer, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
 
-          const id = idRaw || `${dateISO}_${rawName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}_${idx}`;
+          if (!rows || rows.length === 0) {
+            const text = new TextDecoder('utf-8').decode(buffer);
+            const wbText = XLSX.read(text, { type: 'string' });
+            rows = XLSX.utils.sheet_to_json(wbText.Sheets[wbText.SheetNames[0]], { defval: '' });
+          }
 
-          parsed.push(normalizeRecord({
-            id,
-            date: dateISO,
-            name: rawName || 'Workout',
-            type,
-            resultType,
-            result,
-            description,
-            comment
-          }));
-        });
+          if (!rows || rows.length === 0) {
+            showBanner('error', 'Empty file', 'No rows found.');
+            e.target.value = '';
+            return;
+          }
 
-        if (parsed.length === 0) {
-          const detectedCols = Object.keys(rows[0]).join(', ');
-          showBanner('error', 'Unknown columns', detectedCols);
-          e.target.value = '';
-          return;
+          rows.forEach((r, idx) => {
+            const getCol = (names) => {
+              const key = Object.keys(r).find(k => names.includes(k.trim().toLowerCase()));
+              return key ? r[key] : '';
+            };
+
+            const rawName = String(getCol(['workout name', 'workout', 'name', 'movimiento', 'ejercicio'])).trim();
+            const rawDate = getCol(['happened at', 'date', 'fecha']);
+            if (!rawName && !rawDate) return;
+
+            const idRaw = String(getCol(['id'])).trim();
+            const dateISO = parseDateValue(rawDate);
+            const result = String(getCol(['result', 'resultado', 'score'])).trim();
+            const resultType = String(getCol(['result type', 'result_type'])).trim();
+            const type = String(getCol(['workout type', 'type', 'tipo']) || 'Workout').trim();
+            const description = String(getCol(['workout description', 'description', 'descripcion'])).trim();
+            const comment = String(getCol(['comment', 'notes', 'comentarios', 'notas'])).trim();
+
+            const id = idRaw || `${dateISO}_${rawName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}_${idx}`;
+
+            parsed.push(normalizeRecord({
+              id,
+              date: dateISO,
+              name: rawName || 'Workout',
+              type,
+              resultType,
+              result,
+              description,
+              comment
+            }));
+          });
+
+          if (parsed.length === 0) {
+            const detectedCols = Object.keys(rows[0]).join(', ');
+            showBanner('error', 'Unknown columns', detectedCols);
+            e.target.value = '';
+            return;
+          }
         }
 
         const map = new Map(workouts.map(w => [w.id, w]));

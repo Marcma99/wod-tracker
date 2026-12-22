@@ -485,7 +485,7 @@
 
         <div>
           <label id="formDescLabel" class="block text-xs text-slate-400 mb-1">Esquema de series (ej: 5x5, 6-6-6-6, E2MOM...)</label>
-          <textarea id="newDesc" rows="2" placeholder="Ej: 6-6-6-6 @ 80%" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+          <textarea id="newDesc" rows="5" placeholder="Ej: 6-6-6-6 @ 80%" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed min-h-[120px] resize-y focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
         <div>
@@ -507,7 +507,7 @@
 
   <!-- Modal de Edición / Borrado de Entrenamiento -->
   <div id="editWorkoutModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 my-8">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 my-8">
       <div class="flex items-center justify-between">
         <h3 data-i18n="editModalTitle" class="font-bold text-base">Editar entrenamiento</h3>
         <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-white">✕</button>
@@ -583,7 +583,7 @@
 
         <div>
           <label data-i18n="editDescLabel" class="block text-xs text-slate-400 mb-1">Descripción / Esquema</label>
-          <textarea id="editDesc" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+          <textarea id="editDesc" rows="6" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white leading-relaxed min-h-[150px] resize-y focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
         <div>
@@ -1671,7 +1671,7 @@
         if (weight !== null && weight > 0) {
           const isCarrySpec = isCarryMovement(spec.name);
           const repBucket = isCarrySpec ? 'none' : detectEmbeddedRepBucket(desc, comm, spec.aliases);
-          const carryBucket = isCarrySpec ? detectCarryBucket({ description: desc, comment: comm, result: w.result }) : null;
+          const carryBucket = isCarrySpec ? (w.carryBucket || detectCarryBucket({ description: desc, comment: comm, result: w.result })) : null;
           const suffix = detectImplementBBorDB(matchedContext, weight, spec);
           derived.push({
             id: w.id,
@@ -3268,12 +3268,16 @@
                 <span class="font-mono text-slate-400 mr-2">${e.date}</span>
                 <span class="font-bold text-emerald-400 mr-2">${e.maxWeight} kg</span>
                 ${rLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${rLabel}</span>` : ''}
+                ${e.isDerivedStat ? `<span class="ml-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30" title="Extraído automáticamente de un WOD/Accessory">Auto</span>` : ''}
                 ${prBadgeHtml(e)}
                 ${e.comment ? `<span class="block sm:inline sm:ml-2 text-xs text-amber-300/90 italic truncate">💬 ${e.comment}</span>` : ''}
               </div>
-              <button type="button" onclick="openEditWorkout('${String(e.id).replace(/'/g, "\'")}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 shrink-0 transition" title="Editar">
-                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${e.isDerivedStat ? `<button type="button" onclick="detachDerivedWorkout('${String(e.id).replace(/'/g, "\'")}', '${String(e.name).replace(/'/g, "\'")}', '${e.maxWeight}', '${String(cDist || '').replace(/'/g, "\'")}', '${String(e.repBucket || '').replace(/'/g, "\'")}')" class="px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 text-[11px] font-semibold transition" title="Crear como entreno de Fuerza independiente">+ Separar</button>` : ''}
+                <button type="button" onclick="openEditWorkout('${String(e.id).replace(/'/g, "\'")}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 shrink-0 transition" title="Editar">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
             </div>
           `;
         }).join('');
@@ -3873,6 +3877,26 @@
     // ==========================================
     // EDITAR Y ELIMINAR ENTRENAMIENTO
     // ==========================================
+    window.detachDerivedWorkout = (parentId, movName, weight, carryDist, repBkt) => {
+      const parent = workouts.find(item => String(item.id) === String(parentId));
+      switchTab('add');
+      selectFormCategory('Strength');
+      if (parent && parent.date) document.getElementById('newDate').value = parent.date.slice(0, 10);
+      document.getElementById('newName').value = movName;
+      document.getElementById('newResult').value = weight ? `${weight} kg` : '';
+      toggleCarryMetersField(movName);
+      if (isCarryMovement(movName) && carryDist) {
+        document.getElementById('newCarryMeters').value = carryDist;
+      } else if (repBkt && ['1','2','3','4','5','6','7','8','9','10','11+'].includes(repBkt)) {
+        document.getElementById('newRepsHint').value = repBkt;
+      }
+      document.getElementById('newDesc').value = parent ? `[Separado de ${parent.name}]\n${parent.description || ''}` : '';
+      document.getElementById('newComment').value = parent ? (parent.comment || '') : '';
+      document.getElementById('autocompleteDropdown').classList.add('hidden');
+      document.getElementById('matchBadge').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newResult').focus(), 80);
+    };
+
     window.openEditWorkout = (id) => {
       const w = workouts.find(item => String(item.id) === String(id));
       if (!w) return;
@@ -3886,7 +3910,8 @@
       const editCarryWrap = document.getElementById('editCarryMetersWrapper');
       const editCarrySel = document.getElementById('editCarryMeters');
       if (editCarryWrap && editCarrySel) {
-        if (isCarryMovement(w.name)) {
+        const hasCarry = isCarryMovement(w.name) || isCarryMovement(w.description) || (Array.isArray(w.derivedStrength) && w.derivedStrength.some(d => isCarryMovement(d.name)));
+        if (hasCarry) {
           editCarryWrap.classList.remove('hidden');
           editCarrySel.value = w.carryBucket || detectCarryBucket(w) || 'none';
         } else {
@@ -3944,8 +3969,11 @@
         delete updatedRaw.repBucket;
       }
       const editCarryHint = document.getElementById('editCarryMeters')?.value || '';
-      if (isCarryMovement(updatedRaw.name)) {
-        updatedRaw.carryBucket = editCarryHint || detectCarryBucket(updatedRaw) || 'none';
+      const hasCarryOnSave = isCarryMovement(updatedRaw.name) || isCarryMovement(updatedRaw.description);
+      if (hasCarryOnSave && editCarryHint) {
+        updatedRaw.carryBucket = editCarryHint;
+      } else if (isCarryMovement(updatedRaw.name)) {
+        updatedRaw.carryBucket = detectCarryBucket(updatedRaw) || 'none';
       } else {
         delete updatedRaw.carryBucket;
       }

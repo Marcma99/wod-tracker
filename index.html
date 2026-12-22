@@ -490,7 +490,7 @@
 
         <div>
           <label id="formCommentLabel" class="block text-xs text-slate-400 mb-1">Comentario / Sensaciones</label>
-          <input type="text" id="newComment" placeholder="Ej: Buena velocidad, subir peso la próxima" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+          <textarea id="newComment" rows="4" placeholder="Ej: Buena velocidad, subir peso la próxima" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed min-h-[100px] resize-y focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
         <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 cursor-pointer select-none">
@@ -588,7 +588,7 @@
 
         <div>
           <label data-i18n="editCommentLabel" class="block text-xs text-slate-400 mb-1">Comentario</label>
-          <input type="text" id="editComment" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          <textarea id="editComment" rows="5" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white leading-relaxed min-h-[120px] resize-y focus:outline-none focus:border-emerald-500"></textarea>
         </div>
 
         <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 cursor-pointer select-none">
@@ -3552,7 +3552,7 @@
               </div>
             </div>
             ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
-            ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
+            ${w.comment ? `<p class="text-xs text-amber-300/90 italic whitespace-pre-line">💬 ${w.comment}</p>` : ''}
           </div>
         `;
       }).join('');
@@ -3762,7 +3762,7 @@
             </div>
           </div>
           ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
-          ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
+          ${w.comment ? `<p class="text-xs text-amber-300/90 italic whitespace-pre-line">💬 ${w.comment}</p>` : ''}
         </div>
       `).join('');
 
@@ -3847,7 +3847,7 @@
               </div>
             </div>
             ${w.description ? `<pre class="text-xs text-slate-300 whitespace-pre-wrap font-sans bg-slate-950/70 p-2.5 rounded-lg border border-slate-800/80">${w.description}</pre>` : ''}
-            ${w.comment ? `<p class="text-xs text-amber-300/90 italic">💬 ${w.comment}</p>` : ''}
+            ${w.comment ? `<p class="text-xs text-amber-300/90 italic whitespace-pre-line">💬 ${w.comment}</p>` : ''}
           </div>
         `;
       }).join('');

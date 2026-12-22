@@ -460,6 +460,26 @@
               <option value="11+">11+ reps</option>
             </select>
           </div>
+
+          <div id="carryMetersWrapper" class="hidden">
+            <label class="block text-xs text-slate-400 mb-1">Distancia (Carry)</label>
+            <select id="newCarryMeters" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+              <option value="">Auto</option>
+              <option value="10m">10 m</option>
+              <option value="20m">20 m</option>
+              <option value="30m">30 m</option>
+              <option value="40m">40 m</option>
+              <option value="50m">50 m</option>
+              <option value="60m">60 m</option>
+              <option value="70m">70 m</option>
+              <option value="80m">80 m</option>
+              <option value="90m">90 m</option>
+              <option value="100m">100 m</option>
+              <option value="110m">110 m</option>
+              <option value="120m">120 m</option>
+              <option value="120m+">Más de 120 m</option>
+            </select>
+          </div>
         </div>
 
         <div>
@@ -537,6 +557,26 @@
               <option value="11+">11+ reps</option>
             </select>
           </div>
+        </div>
+
+        <div id="editCarryMetersWrapper" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1">Distancia (Carry)</label>
+          <select id="editCarryMeters" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+            <option value="">Auto</option>
+            <option value="10m">10 m</option>
+            <option value="20m">20 m</option>
+            <option value="30m">30 m</option>
+            <option value="40m">40 m</option>
+            <option value="50m">50 m</option>
+            <option value="60m">60 m</option>
+            <option value="70m">70 m</option>
+            <option value="80m">80 m</option>
+            <option value="90m">90 m</option>
+            <option value="100m">100 m</option>
+            <option value="110m">110 m</option>
+            <option value="120m">120 m</option>
+            <option value="120m+">Más de 120 m</option>
+          </select>
         </div>
 
         <div>
@@ -992,6 +1032,47 @@
       "metcon", "wod", "conditioning", "workout", "warm-up", "warm up", "warmup", "skill", "accessory", "accessory strength", "gymnastics", "endurance", "engine", "team wod", "partner wod", "strength", "lower body strength", "upperbody strength", "functional strength", "weightlifting warm up", "cool down / mobility", "mobility flow"
     ]);
 
+    const CARRY_DISTANCE_CONFIG = {
+      "10m":   { color: "#10b981", order: 1, meters: 10 },
+      "20m":   { color: "#3b82f6", order: 2, meters: 20 },
+      "30m":   { color: "#a855f7", order: 3, meters: 30 },
+      "40m":   { color: "#f59e0b", order: 4, meters: 40 },
+      "50m":   { color: "#ec4899", order: 5, meters: 50 },
+      "60m":   { color: "#06b6d4", order: 6, meters: 60 },
+      "70m":   { color: "#84cc16", order: 7, meters: 70 },
+      "80m":   { color: "#f97316", order: 8, meters: 80 },
+      "90m":   { color: "#6366f1", order: 9, meters: 90 },
+      "100m":  { color: "#14b8a6", order: 10, meters: 100 },
+      "110m":  { color: "#e11d48", order: 11, meters: 110 },
+      "120m":  { color: "#eab308", order: 12, meters: 120 },
+      "120m+": { color: "#94a3b8", order: 13, meters: 150 }
+    };
+
+    const CARRY_LABELS = {
+      "10m": "10 m", "20m": "20 m", "30m": "30 m", "40m": "40 m",
+      "50m": "50 m", "60m": "60 m", "70m": "70 m", "80m": "80 m",
+      "90m": "90 m", "100m": "100 m", "110m": "110 m", "120m": "120 m",
+      "120m+": "Más de 120 m"
+    };
+
+    function bucketCarryMeters(meters) {
+      const n = Number(meters);
+      if (!n || isNaN(n) || n <= 0) return null;
+      if (n > 120) return "120m+";
+      const rounded = Math.max(10, Math.min(120, Math.round(n / 10) * 10));
+      return `${rounded}m`;
+    }
+
+    function detectCarryBucket(w) {
+      if (w.carryBucket && CARRY_DISTANCE_CONFIG[w.carryBucket]) return w.carryBucket;
+      const text = `${w.description || ''} ${w.result || ''} ${w.comment || ''}`;
+      const mMatch = text.match(/(\d{1,3})\s*(?:m|mts|meters?|metres?)/i);
+      if (mMatch) {
+        return bucketCarryMeters(parseInt(mMatch[1], 10));
+      }
+      return null;
+    }
+
     const REP_SERIES_CONFIG = {
       "1":     { color: "#10b981", order: 1 },
       "2":     { color: "#3b82f6", order: 2 },
@@ -1326,7 +1407,13 @@
       return "11+";
     }
 
+    function isCarryMovement(nameOrDesc) {
+      const txt = String(nameOrDesc || '').toLowerCase();
+      return /\b(?:farmer(?:'s)?\s*carry|farmers\s*carry|yoke(?:\s+carry)?|sandbag\s+carry|carry)\b/i.test(txt);
+    }
+
     function detectRepBucket(w) {
+      if (isCarryMovement(w.name)) return 'none';
       if (w.repBucket && REP_SERIES_CONFIG[w.repBucket]) return w.repBucket;
       const text = `${w.description || ''} ${w.result || ''} ${w.comment || ''}`.toLowerCase();
 
@@ -1399,6 +1486,8 @@
 
       if (clean.toLowerCase() === 'hero wod') clean = 'Hero WOD';
       if (clean.toLowerCase() === 'mypowerfix') clean = 'My Power Fix';
+      if (/^farmer(?:'s)?\s*carry$/i.test(clean) || /^farmers$/i.test(clean)) clean = "Farmer's carry";
+      if (/^yoke(?:\s+carry)?$/i.test(clean)) clean = 'Yoke carry';
 
       if (clean === 'Hero WOD' && description) {
         const firstLine = description.split('\n').map(l => l.trim()).find(l => l.length > 0) || '';
@@ -1424,10 +1513,10 @@
     const DERIVED_MOVEMENT_SPECS = [
       { name: "Thruster",          pat: /\bthruster(?:s)?\b/i,                               aliases: ["thruster", "thrusters"], maxKg: 60, allowImplementSplit: true, dbMaxWeight: 22.5 },
       { name: "Sandbag",           pat: /\b(?:sandbag|sb)\b/i,                               aliases: ["sandbag", "sb", "sakki", "säkki"], maxKg: 75, allowImplementSplit: false },
-      { name: "Farmers Carry",     pat: /\bfarmer(?:'s)?\s*carry\b|\bfarmers\b/i,            aliases: ["farmer carry", "farmer's carry", "farmers carry", "farmers", "farmer"], maxKg: 45, allowImplementSplit: false },
+      { name: "Farmer's carry",    pat: /\bfarmer(?:'s)?\s*carry\b|\bfarmers\b/i,            aliases: ["farmer carry", "farmer's carry", "farmers carry", "farmers", "farmer"], maxKg: 45, allowImplementSplit: false },
       { name: "Goblet Squat",      pat: /\bgoblet\b/i,                                       aliases: ["goblet"], maxKg: 40, allowImplementSplit: false },
       { name: "Hang Power Snatch", pat: /\bhang\s+power\s+snatch\b|\bhps\b|\bpsn\b|\bhspn\b/i, aliases: ["hang power snatch", "hps", "psn", "hspn"], maxKg: 60, allowImplementSplit: true, dbMaxWeight: 22.5 },
-      { name: "Yoke",              pat: /\byoke\b/i,                                         aliases: ["yoke"], maxKg: 250, allowImplementSplit: false },
+      { name: "Yoke carry",        pat: /\byoke(?:\s+carry)?\b/i,                              aliases: ["yoke", "yoke carry"], maxKg: 250, allowImplementSplit: false },
       { name: "Hang Power Clean",  pat: /\bhang\s+power\s+clean\b|\bhpc\b/i,                 aliases: ["hang power clean", "hpc"], maxKg: 70, allowImplementSplit: true, dbMaxWeight: 25 },
       { name: "Hang Snatch",       pat: /\b(?:high\s+)?hang\s+(?:squat\s+)?snatch\b/i,       aliases: ["hang snatch", "high hang snatch", "hang squat snatch"], maxKg: 60, allowImplementSplit: true, dbMaxWeight: 22.5 },
       { name: "Squat Clean",       pat: /\b(?:hang\s+)?squat\s+clean\b/i,                    aliases: ["squat clean", "hang squat clean"], maxKg: 80, allowImplementSplit: true, dbMaxWeight: 25 },
@@ -1575,7 +1664,9 @@
         }
 
         if (weight !== null && weight > 0) {
-          const repBucket = detectEmbeddedRepBucket(desc, comm, spec.aliases);
+          const isCarrySpec = isCarryMovement(spec.name);
+          const repBucket = isCarrySpec ? 'none' : detectEmbeddedRepBucket(desc, comm, spec.aliases);
+          const carryBucket = isCarrySpec ? detectCarryBucket({ description: desc, comment: comm, result: w.result }) : null;
           const suffix = detectImplementBBorDB(matchedContext, weight, spec);
           derived.push({
             id: w.id,
@@ -1585,6 +1676,7 @@
             result: `${weight} kg`,
             maxWeight: weight,
             repBucket,
+            carryBucket,
             description: `[${nameClean}] ${desc.split(/\r?\n/).filter(Boolean).slice(0, 3).join(" · ")}`,
             comment: comm,
             isDerivedStat: true
@@ -1600,6 +1692,9 @@
       updated.maxWeight = computeCleanStrengthWeight(updated);
       if (updated.maxWeight) {
         updated.repBucket = detectRepBucket(updated);
+        if (isCarryMovement(updated.name)) {
+          updated.carryBucket = detectCarryBucket(updated);
+        }
       }
       updated.wodMeta = classifyWodResult(updated);
       updated.gymMeta = detectGymSkill(updated);
@@ -1647,6 +1742,7 @@
       const dropdown = document.getElementById('wodAutocompleteDropdown');
       const clearBtn = document.getElementById('clearWodSearchBtn');
       const query = input.value.trim().toLowerCase();
+      toggleCarryMetersField(query);
 
       clearBtn.classList.toggle('hidden', input.value.length === 0);
       renderWodsTab();
@@ -1723,7 +1819,7 @@
         submitBtn.className = 'w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white transition';
         dateCol.className = 'sm:col-span-2';
         wodFmtWrap.classList.add('hidden');
-        repsWrap.classList.remove('hidden');
+        toggleCarryMetersField(document.getElementById('newName')?.value || '');
         resWrap.className = 'sm:col-span-2';
       } else if (category === 'Metcon') {
         badge.textContent = 'WOD / Metcon';
@@ -1803,6 +1899,27 @@
         commInput.placeholder = 'Ej: Bajada controlada sin goma';
       }
     };
+
+    function toggleCarryMetersField(nameVal) {
+      const cat = document.getElementById('newType')?.value || 'Strength';
+      const repsWrap = document.getElementById('repsHintWrapper');
+      const carryWrap = document.getElementById('carryMetersWrapper');
+      if (!repsWrap || !carryWrap) return;
+      if (cat === 'Strength' && isCarryMovement(nameVal)) {
+        repsWrap.classList.add('hidden');
+        document.getElementById('newRepsHint').value = '';
+        carryWrap.classList.remove('hidden');
+      } else if (cat === 'Strength') {
+        carryWrap.classList.add('hidden');
+        document.getElementById('newCarryMeters').value = '';
+        repsWrap.classList.remove('hidden');
+      } else {
+        repsWrap.classList.add('hidden');
+        document.getElementById('newRepsHint').value = '';
+        carryWrap.classList.add('hidden');
+        document.getElementById('newCarryMeters').value = '';
+      }
+    }
 
     function getAutocompletePool() {
       const selectedType = document.getElementById('newType').value;
@@ -2400,6 +2517,8 @@
         isPr: manualPr
       };
       if (repHint && type === 'Strength') rawObj.repBucket = repHint;
+      const carryHint = document.getElementById('newCarryMeters')?.value || '';
+      if (carryHint && type === 'Strength' && isCarryMovement(name)) rawObj.carryBucket = carryHint;
 
       const item = normalizeRecord(rawObj);
 
@@ -2722,7 +2841,7 @@
           `;
         }
 
-        const rLabel = (w.maxWeight && w.repBucket && repLabels[w.repBucket]) ? repLabels[w.repBucket] : '';
+        const rLabel = (w.maxWeight && w.repBucket && w.repBucket !== 'none' && !isCarryMovement(w.name) && repLabels[w.repBucket]) ? repLabels[w.repBucket] : '';
         const safeId = String(w.id).replace(/'/g, "\'");
         return `
           <div class="py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
@@ -2901,15 +3020,61 @@
         }
       });
 
-      const availableBuckets = Object.keys(bestByBucket)
-        .sort((a, b) => (REP_SERIES_CONFIG[a]?.order || 99) - (REP_SERIES_CONFIG[b]?.order || 99));
+      const isCarryChart = isCarryMovement(movement);
+      const availableBuckets = isCarryChart
+        ? []
+        : Object.keys(bestByBucket).sort((a, b) => (REP_SERIES_CONFIG[a]?.order || 99) - (REP_SERIES_CONFIG[b]?.order || 99));
 
-      if (selectedRepFilter !== 'ALL' && !bestByBucket[selectedRepFilter]) {
+      if (isCarryChart) {
+        const validDist = new Set(allEntries.map(e => e.carryBucket || detectCarryBucket(e)).filter(Boolean));
+        if (selectedRepFilter !== 'ALL' && !validDist.has(selectedRepFilter)) selectedRepFilter = 'ALL';
+      } else if (selectedRepFilter !== 'ALL' && !bestByBucket[selectedRepFilter]) {
         selectedRepFilter = 'ALL';
       }
 
       clearFilterBtn.classList.toggle('hidden', selectedRepFilter === 'ALL');
 
+      if (isCarryChart) {
+        const bestByDist = {};
+        allEntries.forEach(entry => {
+          const d = entry.carryBucket || detectCarryBucket(entry);
+          if (d && CARRY_DISTANCE_CONFIG[d]) {
+            if (!bestByDist[d] || entry.maxWeight > bestByDist[d].maxWeight) bestByDist[d] = entry;
+          }
+        });
+        const distKeys = Object.keys(bestByDist).sort((a, b) => (CARRY_DISTANCE_CONFIG[a]?.order || 99) - (CARRY_DISTANCE_CONFIG[b]?.order || 99));
+        if (distKeys.length === 0) {
+          repCardsContainer.innerHTML = `<p class="col-span-full text-xs text-slate-400">Movimiento de acarreo (sin distancia en metros detectada; puedes elegirla al editar).</p>`;
+        } else {
+          repCardsContainer.innerHTML = distKeys.map(distKey => {
+            const cfg = CARRY_DISTANCE_CONFIG[distKey];
+            const best = bestByDist[distKey];
+            const isActive = selectedRepFilter === distKey;
+            const borderStyle = isActive
+              ? `border-color: ${cfg.color}; background-color: rgba(15, 23, 42, 0.95); box-shadow: 0 0 0 1px ${cfg.color};`
+              : '';
+            return `
+              <button
+                type="button"
+                onclick="setRepFilter('${distKey}')"
+                style="${borderStyle}"
+                class="text-left p-2.5 rounded-xl border border-slate-800 bg-slate-950/80 hover:border-slate-600 transition flex flex-col justify-between"
+              >
+                <div class="flex items-center justify-between gap-1">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${cfg.color};"></span>
+                    ${CARRY_LABELS[distKey] || distKey}
+                  </span>
+                </div>
+                <div class="mt-1.5">
+                  <div class="text-base font-extrabold text-white">${best.maxWeight} kg</div>
+                  <div class="text-[10px] text-slate-400">${best.date}</div>
+                </div>
+              </button>
+            `;
+          }).join('');
+        }
+      } else {
       repCardsContainer.innerHTML = availableBuckets.map(bucket => {
         const cfg = REP_SERIES_CONFIG[bucket] || REP_SERIES_CONFIG.other;
         const labelText = repLabels[bucket] || bucket;
@@ -2938,6 +3103,7 @@
           </button>
         `;
       }).join('');
+      }
 
       let prEntry;
       if (selectedRepFilter !== 'ALL' && bestByBucket[selectedRepFilter]) {
@@ -2976,13 +3142,18 @@
         }
       }
 
-      const prBucketCfg = REP_SERIES_CONFIG[prEntry.repBucket] || REP_SERIES_CONFIG.other;
-      const prBucketLabel = repLabels[prEntry.repBucket] || prEntry.repBucket;
-      repBadge.textContent = prBucketLabel;
-      repBadge.style.borderColor = prBucketCfg.color;
-      repBadge.style.color = prBucketCfg.color;
-      repBadge.classList.remove('hidden');
-      pctRefLabel.textContent = t('calcOver', { w: prEntry.maxWeight, label: prBucketLabel });
+      if (isCarryChart) {
+        repBadge.classList.add('hidden');
+        pctRefLabel.textContent = `${prEntry.maxWeight} kg`;
+      } else {
+        const prBucketCfg = REP_SERIES_CONFIG[prEntry.repBucket] || REP_SERIES_CONFIG.other;
+        const prBucketLabel = repLabels[prEntry.repBucket] || prEntry.repBucket;
+        repBadge.textContent = prBucketLabel;
+        repBadge.style.borderColor = prBucketCfg.color;
+        repBadge.style.color = prBucketCfg.color;
+        repBadge.classList.remove('hidden');
+        pctRefLabel.textContent = t('calcOver', { w: prEntry.maxWeight, label: prBucketLabel });
+      }
 
       const pcts = [95, 90, 85, 80, 75, 70, 65, 60, 50];
       document.getElementById('percentagesGrid').innerHTML = pcts.map(p => {
@@ -3009,17 +3180,26 @@
       subtitleEl.textContent = `${repFilterName} · ${rangeNames[selectedTimeRange]} (${visibleEntries.length} ${t('sessionsWord')})`;
 
       const uniqueDates = [...new Set(visibleEntries.map(e => e.date || ''))].sort();
-      const bucketsToPlot = selectedRepFilter === 'ALL'
-        ? [...new Set(visibleEntries.map(e => e.repBucket || 'other'))].sort((a, b) => (REP_SERIES_CONFIG[a]?.order || 99) - (REP_SERIES_CONFIG[b]?.order || 99))
-        : [selectedRepFilter];
+      const bucketsToPlot = isCarryChart
+        ? (selectedRepFilter !== 'ALL'
+            ? [selectedRepFilter]
+            : [...new Set(visibleEntries.map(e => e.carryBucket || detectCarryBucket(e) || 'carry'))]
+                .sort((a, b) => (CARRY_DISTANCE_CONFIG[a]?.order || 99) - (CARRY_DISTANCE_CONFIG[b]?.order || 99)))
+        : (selectedRepFilter === 'ALL'
+            ? [...new Set(visibleEntries.map(e => e.repBucket || 'other'))].sort((a, b) => (REP_SERIES_CONFIG[a]?.order || 99) - (REP_SERIES_CONFIG[b]?.order || 99))
+            : [selectedRepFilter]);
 
       const datasets = bucketsToPlot.map(bucket => {
-        const cfg = REP_SERIES_CONFIG[bucket] || REP_SERIES_CONFIG.other;
+        const cfg = isCarryChart
+          ? (CARRY_DISTANCE_CONFIG[bucket] || { color: '#10b981', order: 99 })
+          : (REP_SERIES_CONFIG[bucket] || REP_SERIES_CONFIG.other);
         const values = [];
         const metaDetails = [];
 
         uniqueDates.forEach(dateStr => {
-          const dayMatches = visibleEntries.filter(e => (e.date || '') === dateStr && (e.repBucket || 'other') === bucket);
+          const dayMatches = isCarryChart
+            ? visibleEntries.filter(e => (e.date || '') === dateStr && (bucket === 'carry' || (e.carryBucket || detectCarryBucket(e)) === bucket))
+            : visibleEntries.filter(e => (e.date || '') === dateStr && (e.repBucket || 'other') === bucket);
           if (dayMatches.length === 0) {
             values.push(null);
             metaDetails.push(null);
@@ -3034,7 +3214,7 @@
         });
 
         return {
-          label: repLabels[bucket] || bucket,
+          label: isCarryChart ? (CARRY_LABELS[bucket] || movement) : (repLabels[bucket] || bucket),
           data: values,
           metaDetails,
           borderColor: cfg.color,
@@ -3057,7 +3237,8 @@
         entriesCard.classList.remove('hidden');
         const descSorted = [...visibleEntries].reverse();
         entriesList.innerHTML = descSorted.map(e => {
-          const rLabel = repLabels[e.repBucket] || '';
+          const cDist = isCarryMovement(e.name) ? (e.carryBucket || detectCarryBucket(e)) : '';
+          const rLabel = isCarryMovement(e.name) ? (cDist ? (CARRY_LABELS[cDist] || cDist) : '') : (repLabels[e.repBucket] || '');
           return `
             <div class="py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm">
               <div class="min-w-0">
@@ -3616,7 +3797,7 @@
       if (historyPage < 0) historyPage = 0;
 
       container.innerHTML = filtered.slice(historyPage * 25, (historyPage + 1) * 25).map(w => {
-        const repBadge = w.maxWeight && w.repBucket && REP_SERIES_CONFIG[w.repBucket]
+        const repBadge = w.maxWeight && w.repBucket && w.repBucket !== 'none' && !isCarryMovement(w.name) && REP_SERIES_CONFIG[w.repBucket]
           ? `<span class="ml-1.5 px-2 py-0.5 text-[10px] rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">${repLabels[w.repBucket] || w.repBucket}</span>`
           : '';
         return `
@@ -3679,6 +3860,17 @@
       document.getElementById('editName').value = w.name || '';
       document.getElementById('editResult').value = w.result || '';
       document.getElementById('editRepsHint').value = (w.repBucket && ['1','2','3','4','5','6','7','8','9','10','11+'].includes(w.repBucket)) ? w.repBucket : '';
+      const editCarryWrap = document.getElementById('editCarryMetersWrapper');
+      const editCarrySel = document.getElementById('editCarryMeters');
+      if (editCarryWrap && editCarrySel) {
+        if (isCarryMovement(w.name)) {
+          editCarryWrap.classList.remove('hidden');
+          editCarrySel.value = w.carryBucket || '';
+        } else {
+          editCarryWrap.classList.add('hidden');
+          editCarrySel.value = '';
+        }
+      }
       document.getElementById('editDesc').value = w.description || '';
       document.getElementById('editComment').value = w.comment || '';
       const editPrCb = document.getElementById('editManualPr');
@@ -3715,6 +3907,12 @@
         updatedRaw.repBucket = repHint;
       } else {
         delete updatedRaw.repBucket;
+      }
+      const editCarryHint = document.getElementById('editCarryMeters')?.value || '';
+      if (editCarryHint && isCarryMovement(updatedRaw.name)) {
+        updatedRaw.carryBucket = editCarryHint;
+      } else {
+        delete updatedRaw.carryBucket;
       }
 
       const normalized = normalizeRecord(updatedRaw);
